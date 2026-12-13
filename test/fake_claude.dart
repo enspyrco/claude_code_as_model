@@ -176,14 +176,13 @@ final usageLimitReached = jsonEncode({
   'api_error_type': 'rate_limit_error',
 });
 
-/// What Claude Code acknowledges an appended message with, as 2.1.112 does:
-/// its `num_turns` counts the messages so far, not the model's turns.
+/// What Claude Code acknowledges an appended message with.
 final ack = jsonEncode({
   'type': 'result',
   'subtype': 'success',
   'is_error': false,
   'duration_api_ms': 0,
-  'num_turns': 2,
+  'num_turns': 0,
   'result': '',
   'modelUsage': <String, Object?>{},
 });
@@ -443,14 +442,12 @@ done
   /// A launcher for [claude], running every one in [work].
   ClaudeCodeLauncher launcher(
     String claude, {
-    ClaudeCodeFlags flags = ClaudeCodeFlags.everyFlag,
     Future<Directory> Function() createProcessFolder =
         ClaudeCodeLauncher.newFolderInSystemTemp,
     List<String>? log,
     bool tokensLeftLine = true,
     Duration rateLimitWait = const Duration(milliseconds: 200),
   }) => ClaudeCodeLauncher(
-    flags: flags,
     workingFolder: work,
     executable: claude,
     path: '/usr/bin:/bin',
@@ -471,7 +468,6 @@ done
     ClaudeCodeEffort? effort,
     Duration deadline = const Duration(seconds: 10),
     List<String>? log,
-    ClaudeCodeFlags flags = ClaudeCodeFlags.everyFlag,
     bool tokensLeftLine = true,
     Duration rateLimitWait = const Duration(milliseconds: 200),
   }) async {
@@ -480,7 +476,6 @@ done
       launcher(
         claude,
         log: log,
-        flags: flags,
         tokensLeftLine: tokensLeftLine,
         rateLimitWait: rateLimitWait,
       ),

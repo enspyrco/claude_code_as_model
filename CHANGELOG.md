@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.4.0
+
+- An API failure that Claude Code prints before the last message is
+  written now fails the run as `FailureReason.askedBeforeEveryMessage`,
+  with the alarm, where 0.3.0 gave `ApiFailed` with `asked` false. 0.3.0's
+  reason, that some failures are raised before any request is sent, does
+  not hold here: experiment 45 found a signed-out Claude Code acknowledges
+  appended messages as usual and fails only after the question, since an
+  appended message sends no request. A failure before the question
+  therefore means Claude Code asked the model about an appended message.
+- `ApiFailed.asked` is removed: an `ApiFailed` is always after the
+  question.
+- Claude Code 2.1.112 is no longer supported. `ClaudeCodeFlags` and
+  `ClaudeCodeFlags.forVersion` are removed, and so is
+  `ClaudeCodeLauncher(flags:)`: every `claude` gets `--restricted` and
+  `--safe-mode`, and a run ending in tool calls always waits
+  `rateLimitWait` for the rate limits. `ClaudeCodeVersion.supported` says
+  whether a version is one the runner supports, 2.1.311 or later.
+
 ## 0.3.1
 
 - A reply that stops for `max_tokens` or a full context window ends the run

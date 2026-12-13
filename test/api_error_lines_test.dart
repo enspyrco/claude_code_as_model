@@ -106,7 +106,6 @@ void main() {
       expect(failed.cause, cause);
       expect(failed.status, status);
       expect(failed.kind, kind);
-      expect(failed.asked, isTrue);
       expect(failed.why, startsWith('claude: '));
     });
   }
@@ -166,7 +165,6 @@ void main() {
     expect(
       ended.result,
       isA<ApiFailed>()
-          .having((f) => f.asked, 'asked', isTrue)
           .having(
             (f) => f.category,
             'category',
@@ -180,39 +178,28 @@ void main() {
     expect(log, isNot(anyElement(contains('ALARM'))));
   });
 
-  test('an API failure while messages are appended is not an alarm, and '
-      'says the model was not asked', () async {
+  // An appended message sends no request, so an API failure printed for
+  // one means Claude Code asked the model about it: here, experiment 44's
+  // recorded overload, in place of the acknowledgement.
+  test('an API failure while messages are appended is the alarm', () async {
     final log = <String>[];
     final (ended, _) = await fake.ask(
-      fake.script(
-        [init([]), result('ok')],
-        onAppend: [
-          jsonEncode({
-            'type': 'assistant',
-            'message': {
-              'model': '<synthetic>',
-              'role': 'assistant',
-              'content': [
-                {'type': 'text', 'text': 'Not logged in'},
-              ],
-            },
-            'error': 'authentication_failed',
-            'is_api_error_message': true,
-          }),
-          result('Not logged in', error: true),
-        ],
-      ),
+      fake.script([init([]), result('ok')], onAppend: recorded('overloaded')),
       planted: [UserMessage.text('a'), AssistantMessage.text('b')],
       question: UserMessage.text('c'),
       log: log,
     );
     expect(
       ended.result,
-      isA<ApiFailed>()
-          .having((f) => f.asked, 'asked', isFalse)
-          .having((f) => f.kind, 'kind', ApiFailureKind.setup),
+      isA<Failed>()
+          .having(
+            (f) => f.reason,
+            'reason',
+            FailureReason.askedBeforeEveryMessage,
+          )
+          .having((f) => f.asked, 'asked', isTrue),
     );
-    expect(log, isNot(anyElement(contains('ALARM'))));
+    expect(log, contains(contains('ALARM')));
   });
 
   test(

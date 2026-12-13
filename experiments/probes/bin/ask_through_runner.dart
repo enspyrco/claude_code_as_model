@@ -30,7 +30,6 @@ Future<void> main(List<String> args) async {
       ],
     ),
     ClaudeCodeLauncher(
-      flags: ClaudeCodeFlags.everyFlag,
       workingFolder: Directory(args[1]),
       executable: args[0],
       log: stderr.writeln,
