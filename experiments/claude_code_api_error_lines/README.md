@@ -32,6 +32,8 @@ Each case has `<case>.out.jsonl` (claude's stdout) and `<case>.api.jsonl` (the r
 | `billing` | 400 `invalid_request_error`, "Your credit balance is too low…" | 1 |
 | `max-tokens` | a reply cut short by `max_tokens`, every time | 4 |
 | `once-max-tokens` | that reply once, then "done" | 2 |
+| `context-window` | a reply cut short by `model_context_window_exceeded`, every time (13 Dec) | 4 |
+| `once-context-window` | that reply once, then "done" (13 Dec) | 2 |
 
 ## Results
 
@@ -66,6 +68,8 @@ The `result` line repeats `api_error_status`, `api_error_type` and `api_error`, 
 
 **7. A reply cut short by `max_tokens` is continued, and the cut text is lost.** After the cut, Claude Code prints a synthetic user line, "Output token limit hit. Resume directly — no apology, no recap…", and sends the conversation back with the cut reply and that message, up to three times. That's why `max-tokens` made 4 requests before the error. In `once-max-tokens` the continuation finished, and Claude Code's `result` is only `"done"`. The "CUT SHORT" before it is in no `result`.
 
+**8. A reply cut by a full context window is continued the same way (13 Dec).** `model_context_window_exceeded` gets the same "Output token limit hit. Resume directly…" message, though it's the context that is full, not the output, and the same three continuations. After the last, the error text is "API Error: The model has reached its context window limit.", but the `result`'s `api_error` is still `max_output_tokens`. `once-context-window` ends like `once-max-tokens`: a `result` of only "done". Runner 0.3.1 and later end both at the cut, as `Answered` with `AnswerStop.cutOff`; the replay tests cover all four.
+
 ## What the runner does with each
 
 Runner 0.2.3 gives every failure case `Failed(claudeCodeError)` with Claude Code's text as `why`. Nothing reads the fields.
@@ -77,7 +81,6 @@ Runner 0.2.3 gives every failure case `Failed(claudeCodeError)` with Claude Code
 - What the real API sends for any of these. The bodies are the documented error shapes, not recordings of real responses.
 - The connection failures (`connection_failed`, `no_response`, `stream_idle_timeout`): the stand-in always answers.
 - Whether `api_error_code` ever appears, and `api_error_origin` off first-party.
-- `cut: context_window`, the other way `max_output_tokens` arrives.
 - Any version but 2.1.332.
 
 ## Scrub

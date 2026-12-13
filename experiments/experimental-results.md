@@ -537,7 +537,8 @@ An experiment whose code or raw output survived has a folder here. The folder ho
   - With default retries, a 529 surfaces after 11 requests and 173 s; the backoff is capped at about 35 s.
   - A reply cut by `max_tokens` is continued with a synthetic "Output token limit hit. Resume directly…" message, up to three times. When the continuation finishes, Claude Code's `result` holds only the continuation, and the cut text is lost.
   - Runner 0.2.3 gives every failure `claudeCodeError`. A finished `max_tokens` continuation is `Answered` with the second part only, while `onText` got both parts and no retraction.
-- **Runner:** `ApiFailed` (0.3.0), with Claude Code's category, cause and status, and a `kind`. https://github.com/enspyrco/claude_code_runner/pull/12. A `max_tokens` cut ends the run as `Answered` with `AnswerStop.cutOff` (0.3.1). https://github.com/enspyrco/claude_code_runner/pull/13.
+  - 13 Dec: a reply cut by `model_context_window_exceeded` is continued the same way, with the same "Output token limit hit" message and three continuations; the final error says the context window is full, but its `api_error` is still `max_output_tokens`.
+- **Runner:** `ApiFailed` (0.3.0), with Claude Code's category, cause and status, and a `kind`. https://github.com/enspyrco/claude_code_runner/pull/12. A `max_tokens` or context-window cut ends the run as `Answered` with `AnswerStop.cutOff` (0.3.1). https://github.com/enspyrco/claude_code_runner/pull/13.
 - **Unchecked:** the real API's bodies, connection failures, `api_error_code`, other versions.
 - **Raw.**
 
