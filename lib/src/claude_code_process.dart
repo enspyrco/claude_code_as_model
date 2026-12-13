@@ -84,7 +84,10 @@ final class ClaudeCodeLauncher {
   final String executable;
 
   /// Whether Claude Code ends the message the model answers with its line
-  /// saying how many tokens are left. On by default, as Claude Code has it.
+  /// saying how many tokens are left. On by default: Claude Code's built-in
+  /// default for a model that supports it. The runner turns off Claude
+  /// Code's nonessential traffic, so Anthropic's feature flags, which can
+  /// switch the line off, never reach it.
   final bool tokensLeftLine;
 
   /// How long a run that ends in tool calls waits after the model's message

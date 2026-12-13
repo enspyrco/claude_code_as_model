@@ -564,8 +564,20 @@ An experiment whose code or raw output survived has a folder here. The folder ho
   - Its defaults add `/api/hello`, a session-title request that sends the question to the model, and `DeferredToolPlaceholder`; the runner's environment takes all three away.
   - The main request is otherwise the same, except the billing entrypoint (`sdk-ts` against `sdk-cli`) and the tokens-left line, which only the runner's request has.
 - **Runner:** nothing yet. Starting with an `initialize` request carrying the tool list could replace the MCP handshake and the `mcp_status` polling.
-- **Unchecked:** why the SDK's request lacks the tokens-left line; other versions.
+- **Unchecked:** why the SDK's request lacks the tokens-left line (answered by experiment 48); other versions.
 - **Raw.**
+
+### 48. sdk_reference_recording, the tokens-left line
+- **14 Dec. Experiment 47's SDK side rerun seven times, each changing one thing through `SDK_EXTRA_ENV` or `SDK_EXTRA_ARGS`, on 2.1.332 and SDK 0.3.346. [Folder](sdk_reference_recording/).**
+- **Question:** why does the runner's main request end with `<total_tokens>15000000 tokens left</total_tokens>` and the SDK's not?
+- **Result:**
+  - Nonessential traffic. With `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` the SDK's requests carry the line; without it they don't. `ENABLE_TOOL_SEARCH=false`, `CLAUDE_CODE_ENTRYPOINT=sdk-cli` and `CLAUDE_CODE_SDK_READS_SESSION_STATE=0` each change nothing. `CLAUDE_CODE_TOTAL_TOKENS_REMINDER=padded-countdown` brings the line back.
+  - The line is the `totalTokensReminder` setting. Claude Code takes it from `CLAUDE_CODE_TOTAL_TOKENS_REMINDER`, then settings, then the feature flag `tengu_lapis_anchor`. With no flag it falls back to `padded-countdown` for a model with the `total_tokens_reminder` capability, counting down from 15,000,000.
+  - Allowing nonessential traffic lets Claude Code fetch Anthropic's feature flags from Anthropic's own servers, even with the API pointed at the stand-in. With no sign-in, `tengu_lapis_anchor` came back `"off"`. A signed-in account's cached flags on this machine say `"padded-countdown"`, with budget 15,000,000.
+  - So the runner, which turns nonessential traffic off, gets Claude Code's built-in default. That is the line a signed-in account gets today, and no flag change can reach it.
+- **Runner:** the `tokensLeftLine` doc now says the flags can't reach it. No code change.
+- **Unchecked:** what the flag gives other accounts or plans; whether `CLAUDE_CODE_OAUTH_TOKEN` with nonessential traffic allowed fetches the signed-in value.
+- **Raw:** not kept. `run.sh sdk` with `SDK_EXTRA_ENV` reproduces each run; the counts are in the folder's README.
 
 ## Never run
 
