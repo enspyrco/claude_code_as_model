@@ -45,3 +45,7 @@ The SDK script is JavaScript because the SDK is; everything else is Dart. `sdk/n
 - Planting, the runner's own territory: the SDK never writes `shouldQuery`, so there is nothing to compare.
 - The stand-in's tool calls give `file_path`, not the schema's `name`, so the SDK's tool rejected both inputs. It changes nothing above.
 - Other versions. The point is to rerun this on each one.
+
+## Scrub
+
+`device_id` values in the `api.jsonl` files are `<device>`. The recorder itself blanks secret-looking variables and `PATH`. Temporary folders are left as they are: they name no person.
