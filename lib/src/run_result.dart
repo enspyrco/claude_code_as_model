@@ -440,17 +440,18 @@ enum ApiErrorCause {
   }
 }
 
-/// Claude Code asked the API, and the API failed in a way Claude Code's
-/// own retries did not fix: Claude Code said so with a message of its own,
-/// then an error. [why] is its text, which may change between versions;
-/// [category], [cause] and [status] are what to key on.
+/// Claude Code asked the API about the question, and the API failed in a
+/// way Claude Code's own retries did not fix: Claude Code said so with a
+/// message of its own, then an error. [why] is its text, which may change
+/// between versions; [category], [cause] and [status] are what to key on.
+/// Always after the last message is written: a failure before it is
+/// [FailureReason.askedBeforeEveryMessage].
 final class ApiFailed extends RunResult {
   const ApiFailed({
     required this.category,
     required this.cause,
     required this.status,
     required this.why,
-    required this.asked,
   });
 
   final ApiErrorCategory category;
@@ -462,10 +463,6 @@ final class ApiFailed extends RunResult {
   /// The HTTP status, when there was one.
   final int? status;
   final String why;
-
-  /// Whether the last message had been written. Some failures are raised
-  /// before any request is sent.
-  final bool asked;
 
   /// Read from [cause] first, then [category], then [status].
   ApiFailureKind get kind =>

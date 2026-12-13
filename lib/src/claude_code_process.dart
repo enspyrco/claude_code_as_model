@@ -818,7 +818,6 @@ final class _Conversation {
             cause: api.cause,
             status: api.status,
             why: 'claude: $why',
-            asked: _asked,
           ),
           _ => _failed(FailureReason.claudeCodeError, 'claude: $why'),
         });
@@ -829,10 +828,14 @@ final class _Conversation {
         if (_proposal != null) _endProposal();
       case UsageLimitReached(:final rateLimits):
         _limitReached = rateLimits;
-      // Some API failures are raised before any request is sent, so this
-      // one is no sign the model was asked.
+      // A message only appended sends no request, so a failure before the
+      // question means Claude Code asked the model.
       case final ApiErrorReported api:
-        _apiError = api;
+        if (_asked) {
+          _apiError = api;
+        } else {
+          _askedEarly();
+        }
       case final event when _proposal != null:
         _readAfterProposal(event);
       case _ when claude.initTools == null:
@@ -851,17 +854,7 @@ final class _Conversation {
       case Other():
         break;
       case _ when !_asked:
-        // Anything else before the last message means Claude Code asked the
-        // model about a message that was only to be appended: a request
-        // the caller did not make. The Agent SDK's types declare
-        // `shouldQuery` but promise nothing about it, so every run checks it
-        // held.
-        _asked = true;
-        const why =
-            'claude code asked the model before every message was '
-            'written';
-        log('ALARM: $why');
-        _stop(FailureReason.askedBeforeEveryMessage, why);
+        _askedEarly();
       // After an overload, Claude Code may ask again without streaming, and
       // then the reply comes only as these lines, which the runner does not
       // collect calls from.
@@ -1002,6 +995,18 @@ final class _Conversation {
           Other():
         break;
     }
+  }
+
+  /// Raises the alarm for anything but an acknowledgement before the last
+  /// message: Claude Code asked the model about a message that was only to
+  /// be appended, a request the caller did not make. The Agent SDK's types
+  /// declare `shouldQuery` but promise nothing about it, so every run
+  /// checks it held.
+  void _askedEarly() {
+    _asked = true;
+    const why = 'claude code asked the model before every message was written';
+    log('ALARM: $why');
+    _stop(FailureReason.askedBeforeEveryMessage, why);
   }
 
   /// Ends the run with the waiting proposal and the rate limits said by
