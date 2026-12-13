@@ -59,8 +59,8 @@ final class ClaudeCodeSetup {
 }
 
 /// How `claude` processes are started: the [executable], by path or by
-/// name on [path], the [flags] it accepts, and the [workingFolder] every
-/// one runs in.
+/// name on [path], and the [workingFolder] every one runs in. The
+/// executable must be a Claude Code that is [ClaudeCodeVersion.supported].
 ///
 /// Claude Code writes the working folder's path into the first message the
 /// model reads, so its name is text the model reads, and one folder for
@@ -68,7 +68,6 @@ final class ClaudeCodeSetup {
 /// prompt cache matches on. With every tool off, nothing is written there.
 final class ClaudeCodeLauncher {
   ClaudeCodeLauncher({
-    required this.flags,
     required this.workingFolder,
     this.executable = 'claude',
     String? path,
@@ -81,7 +80,6 @@ final class ClaudeCodeLauncher {
   }) : path = path ?? Platform.environment['PATH'] ?? '/usr/bin:/bin',
        log = log ?? _silent;
 
-  final ClaudeCodeFlags flags;
   final Directory workingFolder;
   final String executable;
 
@@ -91,8 +89,6 @@ final class ClaudeCodeLauncher {
 
   /// How long a run that ends in tool calls waits after the model's message
   /// for the seat's rate limits, which Claude Code sends on the line after.
-  /// Not waited for under [ClaudeCodeFlags.withoutSafeModeOrRestricted],
-  /// which no one has seen send them.
   final Duration rateLimitWait;
 
   /// The only variable of this process's environment `claude` is given.
@@ -124,22 +120,21 @@ final class ClaudeCodeLauncher {
   /// `--setting-sources ""` alone does not, and leaves the SDK server here,
   /// which the runner itself answers. `--permission-prompt-tool stdio` has
   /// Claude Code ask the runner before any offered tool runs, which the
-  /// runner never answers. [flags] leaves out the two a Claude Code does
-  /// not accept. Never `--bare`: it reads only `ANTHROPIC_API_KEY`, never
+  /// runner never answers. Never `--bare`: it reads only `ANTHROPIC_API_KEY`, never
   /// the seat.
   ///
   /// The messages go in as stream-json: a text prompt is abandoned when
   /// stdin stays empty for 3 s, which a waiting claude's does.
   static List<String> arguments(
-    ClaudeModel model,
-    ClaudeCodeFlags flags, {
+    ClaudeModel model, {
     required File systemPromptFile,
     ClaudeCodeEffort? effort,
   }) => [
     '-p',
     '--tools',
     '',
-    if (flags == ClaudeCodeFlags.everyFlag) ...['--restricted', '--safe-mode'],
+    '--restricted',
+    '--safe-mode',
     '--strict-mcp-config',
     '--mcp-config',
     jsonEncode({
@@ -272,10 +267,7 @@ sealed class HeldClaude {
         onTextRetracted: onTextRetracted ?? () {},
         model: claude.setup.model,
         log: say,
-        rateLimitWait: switch (claude.launcher.flags) {
-          ClaudeCodeFlags.everyFlag => claude.launcher.rateLimitWait,
-          ClaudeCodeFlags.withoutSafeModeOrRestricted => null,
-        },
+        rateLimitWait: claude.launcher.rateLimitWait,
       ).run(deadline, stop: stop ?? Completer<void>().future);
       returned = true;
     } finally {
@@ -391,7 +383,6 @@ final class WaitingClaude extends HeldClaude {
         launcher.executable,
         ClaudeCodeLauncher.arguments(
           setup.model,
-          launcher.flags,
           systemPromptFile: systemPromptFile,
           effort: setup.effort,
         ),
@@ -400,9 +391,9 @@ final class WaitingClaude extends HeldClaude {
           'PATH': launcher.path,
           'HOME': home.path,
           'CLAUDE_CONFIG_DIR': config.path,
-          // Takes away what a run does not ask for, such as 2.1.112's
-          // request for a session title, which carries the prompt to
-          // another model.
+          // Takes away what a run does not ask for, such as a request
+          // naming the session, which sends the question to the model on
+          // the side.
           'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC': '1',
           // A full context is refused rather than summarised: a summary
           // would stand in for the given messages without saying so.
@@ -564,9 +555,8 @@ final class _Conversation {
   final ClaudeModel model;
   final void Function(String line) log;
 
-  /// How long a proposal waits for the rate limits after its message; null
-  /// to end it at once.
-  final Duration? rateLimitWait;
+  /// How long a proposal waits for the rate limits after its message.
+  final Duration rateLimitWait;
 
   /// The seat's rate limits, once Claude Code has said them.
   RateLimits? _rateLimits;
@@ -1081,12 +1071,7 @@ final class _Conversation {
       calls: calls,
       usage: ClaudeEvent.streamUsage(_startUsage, _output, _thinking),
     );
-    switch (rateLimitWait) {
-      case final wait?:
-        _waiting = Timer(wait, _endProposal);
-      case null:
-        _endProposal();
-    }
+    _waiting = Timer(rateLimitWait, _endProposal);
   }
 
   static bool _same(Set<String> a, Set<String> b) =>
@@ -1384,31 +1369,4 @@ final class _Claude {
       );
     }
   }
-}
-
-/// Which of the runner's flags a Claude Code accepts: one case for each
-/// version the runner's walls were checked against.
-enum ClaudeCodeFlags {
-  /// 2.1.311 and later: every flag in [ClaudeCodeLauncher.arguments].
-  everyFlag,
-
-  /// 2.1.112, the last release in plain JavaScript, which runs on any Node
-  /// (riscv64 among them). It has no `--safe-mode` or `--restricted`; with
-  /// the rest, nothing planted in the working directory or its parent
-  /// loaded: no CLAUDE.md, skill, agent, command, output style, setting,
-  /// hook or `.mcp.json`.
-  withoutSafeModeOrRestricted;
-
-  static final _everyFlagFrom = ClaudeCodeVersion.parse('2.1.311')!;
-  static final _javaScript = ClaudeCodeVersion.parse('2.1.112')!;
-  static final _afterJavaScript = ClaudeCodeVersion.parse('2.1.113')!;
-
-  /// The flags [version] accepts, or null for a version the runner was not
-  /// checked against.
-  static ClaudeCodeFlags? forVersion(ClaudeCodeVersion version) =>
-      version.atLeast(_everyFlagFrom)
-      ? everyFlag
-      : version.atLeast(_javaScript) && !version.atLeast(_afterJavaScript)
-      ? withoutSafeModeOrRestricted
-      : null;
 }

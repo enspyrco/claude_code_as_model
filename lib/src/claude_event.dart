@@ -51,8 +51,7 @@ sealed class ClaudeEvent {
         event,
       ),
       // What an appended message is acknowledged with: a result that spent
-      // no time on the API and used no model. Its `num_turns` is no guide:
-      // 2.1.326 says 0, 2.1.112 counts the messages so far.
+      // no time on the API and used no model.
       {
         'type': 'result',
         'subtype': 'success',

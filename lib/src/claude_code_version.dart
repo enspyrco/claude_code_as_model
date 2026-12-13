@@ -56,6 +56,12 @@ final class ClaudeCodeVersion {
   final int minor;
   final int patch;
 
+  /// Whether the runner can start this Claude Code: 2.1.311 or later, the
+  /// versions its walls were checked against.
+  bool get supported => atLeast(_oldestSupported);
+
+  static final _oldestSupported = parse('2.1.311')!;
+
   /// Whether this is [least] or later.
   bool atLeast(ClaudeCodeVersion least) {
     final [a, b] = [

@@ -289,9 +289,7 @@ bool _sameBlocks(List<Object> a, List<Object> b) {
 /// the model answers.
 ///
 /// An assistant message carries an id of its own, from its place in the
-/// conversation: Claude Code joins assistant messages that share an id,
-/// and 2.1.112 reads two with none as sharing one, joining two turns into
-/// one.
+/// conversation: Claude Code joins assistant messages that share an id.
 String stdinLine(
   ClaudeMessage message, {
   required int index,

@@ -5,8 +5,7 @@
 /// caller's tools; and a reply that calls them comes back as a proposal
 /// with nothing run and nothing more asked. Run it for every Claude Code a
 /// host is given. `CLAUDE_CODE_CONTRACT_CLAUDE` is the command, `claude` by
-/// default (for 2.1.112, `node /path/to/cli.js`); skipped when it does not
-/// run.
+/// default; skipped when it does not run or is not supported.
 @Tags(['claude'])
 library;
 
@@ -24,8 +23,7 @@ void main() {
       Platform.environment['CLAUDE_CODE_CONTRACT_CLAUDE'] ?? 'claude';
   final version = Process.runSync('sh', ['-c', '$command --version']);
   final number = ClaudeCodeVersion.parse('${version.stdout}');
-  final flags = number == null ? null : ClaudeCodeFlags.forVersion(number);
-  if (flags == null) {
+  if (number == null || !number.supported) {
     test(
       'the messages reach the model as real turns',
       () {},
@@ -65,7 +63,6 @@ void main() {
       );
     Process.runSync('chmod', ['+x', claude.path]);
     launcher = ClaudeCodeLauncher(
-      flags: flags,
       workingFolder: await Directory('${dir.path}/work').create(),
       executable: claude.path,
       path: Platform.environment['PATH'],

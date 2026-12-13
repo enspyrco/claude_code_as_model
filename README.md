@@ -16,8 +16,9 @@ import 'package:claude_code_runner/claude_code_runner.dart';
 
 Future<void> main() async {
   final version = await ClaudeCodeVersion.of('claude');
-  final flags = version == null ? null : ClaudeCodeFlags.forVersion(version);
-  if (flags == null) throw StateError('no Claude Code this runner knows');
+  if (version == null || !version.supported) {
+    throw StateError('no Claude Code this runner supports');
+  }
 
   final ended = await runConversation(
     ClaudeCodeSetup(
@@ -25,10 +26,7 @@ Future<void> main() async {
       model: ClaudeModel.parse('claude-haiku-4-5')!,
       systemPrompt: '',
     ),
-    ClaudeCodeLauncher(
-      flags: flags,
-      workingFolder: Directory('/tmp/empty-folder'),
-    ),
+    ClaudeCodeLauncher(workingFolder: Directory('/tmp/empty-folder')),
     planted: [
       UserMessage.text('My name is Ada.'),
       AssistantMessage.text('Hello Ada.'),
@@ -79,8 +77,7 @@ run fails, and the failure is marked as an alarm.
 Claude Code is an agent with tools. The runner starts it with flags and an
 environment that take everything away:
 
-- `--tools ""` (no built-in tools), and on 2.1.311 and later `--restricted`
-  and `--safe-mode`;
+- `--tools ""` (no built-in tools), `--restricted` and `--safe-mode`;
 - `--setting-sources ""`, `--strict-mcp-config` and
   `--disable-slash-commands`: nothing from the user's settings, MCP
   servers, hooks or skills loads;
@@ -97,9 +94,8 @@ When the model calls one, Claude Code asks permission, and the runner never
 answers. The model's message ends, the runner returns the calls as
 `ToolsProposed` and ends the process. Nothing ran.
 
-`ClaudeCodeFlags` names the versions these walls were checked against:
-2.1.311 and later, and 2.1.112 (the last plain-JavaScript release, which
-lacks `--restricted` and `--safe-mode`).
+These walls were checked against Claude Code 2.1.311 and later;
+`ClaudeCodeVersion.supported` says whether a version is one of them.
 
 ## What Claude Code adds regardless
 

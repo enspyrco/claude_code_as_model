@@ -411,18 +411,6 @@ void main() {
     );
   });
 
-  test('under 2.1.112 a proposal does not wait for rate limits', () async {
-    final clock = Stopwatch()..start();
-    final (ended, _) = await fake.ask(
-      fake.script(proposingOne, hang: true, mcpTools: ['fetch_page']),
-      tools: [fetch],
-      flags: ClaudeCodeFlags.withoutSafeModeOrRestricted,
-      rateLimitWait: const Duration(seconds: 20),
-    );
-    expect(clock.elapsed, lessThan(const Duration(seconds: 10)));
-    expect(ended.result, isA<ToolsProposed>());
-  });
-
   test('claude asking the model again while a proposal waits stops the '
       'run', () async {
     final (ended, _) = await fake.ask(
@@ -1134,7 +1122,6 @@ void main() {
       args,
       ClaudeCodeLauncher.arguments(
         haiku,
-        ClaudeCodeFlags.everyFlag,
         systemPromptFile: File('$scratch/system-prompt'),
       ),
     );
@@ -1459,7 +1446,6 @@ void main() {
     final started = await WaitingClaude.start(
       setup(),
       ClaudeCodeLauncher(
-        flags: ClaudeCodeFlags.everyFlag,
         workingFolder: fake.work,
         executable: fake.script([init([])], hang: true),
         path: '/usr/bin:/bin',
@@ -1544,27 +1530,6 @@ void main() {
     expect(log.single, contains('could not be deleted'));
   });
 
-  test('gives 2.1.112 every flag but the two it lacks', () async {
-    final (ended, _) = await fake.ask(
-      fake.script([init([]), result('ok')]),
-      flags: ClaudeCodeFlags.withoutSafeModeOrRestricted,
-    );
-    expect(answered(ended).text, 'ok');
-    final args = fake.noted('args').split('\x00')..removeLast();
-    expect(
-      args,
-      ClaudeCodeLauncher.arguments(
-          haiku,
-          ClaudeCodeFlags.everyFlag,
-          systemPromptFile: File(
-            '${fake.noted('scratch').trim()}/system-prompt',
-          ),
-        )
-        ..remove('--restricted')
-        ..remove('--safe-mode'),
-    );
-  });
-
   test('reads and compares versions', () {
     ClaudeCodeVersion v(String s) => ClaudeCodeVersion.parse(s)!;
     expect(v('2.1.332 (Claude Code)'), v('2.1.332'));
@@ -1586,19 +1551,17 @@ void main() {
     expect(await ClaudeCodeVersion.of('${fake.dir.path}/nothing'), isNull);
   });
 
-  test('knows the flags of only the versions it was checked against', () {
-    for (final (version, flags) in [
-      ('2.1.311', ClaudeCodeFlags.everyFlag),
-      ('2.1.326', ClaudeCodeFlags.everyFlag),
-      ('3.0.0', ClaudeCodeFlags.everyFlag),
-      ('2.1.112', ClaudeCodeFlags.withoutSafeModeOrRestricted),
-      ('2.1.111', null),
-      ('2.1.113', null),
-      ('2.1.310', null),
+  test('supports only the versions it was checked against', () {
+    for (final (version, supported) in [
+      ('2.1.311', true),
+      ('2.1.332', true),
+      ('3.0.0', true),
+      ('2.1.310', false),
+      ('2.1.112', false),
     ]) {
       expect(
-        ClaudeCodeFlags.forVersion(ClaudeCodeVersion.parse(version)!),
-        flags,
+        ClaudeCodeVersion.parse(version)!.supported,
+        supported,
         reason: version,
       );
     }

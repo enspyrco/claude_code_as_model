@@ -6,7 +6,6 @@ library;
 export 'src/claude_code_process.dart'
     show
         AnsweredClaude,
-        ClaudeCodeFlags,
         ClaudeCodeLauncher,
         ClaudeCodeSetup,
         ClaudeTakenTwice,

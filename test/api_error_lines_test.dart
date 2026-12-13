@@ -184,10 +184,7 @@ void main() {
   test('an API failure while messages are appended is the alarm', () async {
     final log = <String>[];
     final (ended, _) = await fake.ask(
-      fake.script(
-        [init([]), result('ok')],
-        onAppend: recorded('overloaded'),
-      ),
+      fake.script([init([]), result('ok')], onAppend: recorded('overloaded')),
       planted: [UserMessage.text('a'), AssistantMessage.text('b')],
       question: UserMessage.text('c'),
       log: log,

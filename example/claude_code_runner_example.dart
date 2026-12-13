@@ -4,8 +4,9 @@ import 'package:claude_code_runner/claude_code_runner.dart';
 
 Future<void> main() async {
   final version = await ClaudeCodeVersion.of('claude');
-  final flags = version == null ? null : ClaudeCodeFlags.forVersion(version);
-  if (flags == null) throw StateError('no Claude Code this runner knows');
+  if (version == null || !version.supported) {
+    throw StateError('no Claude Code this runner supports');
+  }
 
   final ended = await runConversation(
     ClaudeCodeSetup(
@@ -13,10 +14,7 @@ Future<void> main() async {
       model: ClaudeModel.parse('claude-haiku-4-5')!,
       systemPrompt: '',
     ),
-    ClaudeCodeLauncher(
-      flags: flags,
-      workingFolder: Directory('/tmp/empty-folder'),
-    ),
+    ClaudeCodeLauncher(workingFolder: Directory('/tmp/empty-folder')),
     planted: [
       UserMessage.text('My name is Ada.'),
       AssistantMessage.text('Hello Ada.'),
