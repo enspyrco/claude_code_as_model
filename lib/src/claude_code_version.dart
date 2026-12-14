@@ -56,11 +56,12 @@ final class ClaudeCodeVersion {
   final int minor;
   final int patch;
 
-  /// Whether the package can start this Claude Code: 2.1.311 or later, the
-  /// versions its walls were checked against.
-  bool get supported => atLeast(_oldestSupported);
+  /// Whether the package can start this Claude Code: [oldestSupported] or
+  /// later, the versions its walls were checked against.
+  bool get supported => atLeast(oldestSupported);
 
-  static final _oldestSupported = parse('2.1.311')!;
+  /// The oldest Claude Code the package supports, 2.1.311.
+  static final oldestSupported = parse('2.1.311')!;
 
   /// Whether this is [least] or later.
   bool atLeast(ClaudeCodeVersion least) {

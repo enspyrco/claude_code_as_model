@@ -31,7 +31,8 @@ The rest is what changed since `claude_code_runner` 0.3.1:
   `ClaudeCodeLauncher(flags:)`: every `claude` gets `--restricted` and
   `--safe-mode`, and a run ending in tool calls always waits
   `rateLimitWait` for the rate limits. `ClaudeCodeVersion.supported` says
-  whether a version is one the package supports, 2.1.311 or later.
+  whether a version is one the package supports, 2.1.311 or later, and
+  `ClaudeCodeVersion.oldestSupported` is that version.
 - The package's MCP server is declared in an `initialize` control request,
   the first line `claude` is written, as the Agent SDK does, and no longer
   with `--mcp-config`. The request carries the server's handshake, so a

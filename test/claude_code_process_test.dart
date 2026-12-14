@@ -1686,6 +1686,7 @@ done
         reason: version,
       );
     }
+    expect('${ClaudeCodeVersion.oldestSupported}', '2.1.311');
   });
 
   test('a model is never empty, never spaced, never a flag', () {
