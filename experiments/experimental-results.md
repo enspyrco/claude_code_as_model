@@ -1,6 +1,6 @@
 # Experimental results
 
-These are experiments on how Claude Code (`claude -p`) behaves, and what each one found. They were run while building [claude_code_driver](https://github.com/intersyntactic/claude_code_driver), which ran Claude Code itself until claude_code_runner took that part over. Each entry gives:
+These are experiments on how Claude Code (`claude -p`) behaves, and what each one found. They were run while building [claude_code_driver](https://github.com/intersyntactic/claude_code_driver), which ran Claude Code itself until this package, then named claude_code_runner, took that part over. Each entry gives:
 
 - the question;
 - how it was tested;
@@ -34,7 +34,7 @@ An experiment whose code or raw output survived has a folder here. The folder ho
 ## Adding an experiment
 
 1. Make a folder named for what the experiment tests, such as `assistant_message_id_joining/`.
-2. Put a README in it, with the question, the method, the Claude Code version, the result, and what changed in the runner or the driver because of it.
+2. Put a README in it, with the question, the method, the Claude Code version, the result, and what changed in the package or the driver because of it.
 3. Put the scenarios and outputs under `raw/`, exactly as recorded, apart from the scrub below. A later rerun writes elsewhere and never overwrites `raw/`.
 4. Add an entry here, and fix any older entry the new one overturns, under Contradictions.
 
@@ -502,15 +502,15 @@ An experiment whose code or raw output survived has a folder here. The folder ho
 - **Raw.**
 
 ### 42. api_overload_mid_reply
-- **8 Dec. Stand-in API failing its first reply with `overloaded_error` at six points, 2.1.332, through `replay_scenario`; each output then replayed through the runner's reader. [Folder](api_overload_mid_reply/). https://github.com/enspyrco/claude_code_runner/issues/6.**
-- **Question:** what does Claude Code print when the API overloads part way through a reply, and does the runner's reader follow it?
+- **8 Dec. Stand-in API failing its first reply with `overloaded_error` at six points, 2.1.332, through `replay_scenario`; each output then replayed through the package's reader. [Folder](api_overload_mid_reply/). https://github.com/enspyrco/claude_code_as_model/issues/6.**
+- **Question:** what does Claude Code print when the API overloads part way through a reply, and does the package's reader follow it?
 - **Result:**
   - With nothing but `message_start` received, Claude Code retries the stream. An HTTP 529 shows as a `system` line with `subtype: api_retry`.
   - With part of a block received and none finished, it retries with `stream: false`. The retry reaches stdout only as `assistant` lines and `result`, with no stream events, tool calls included.
   - With a block finished, it keeps the finished blocks, drops a half-built tool call, and asks the model to continue with a synthetic user message ("Your response above was cut off mid-stream…"). Its `result` holds only the continuation's text.
   - Every abandoned attempt ends in a `message_stop` with no `message_delta` before it.
-  - Runner 0.2.1 follows only the first repair. It fails a continuation that dropped a tool call (`toolsWithoutToolUse`), misses tool calls from a non-streaming retry until its deadline, and gives `onText` text that the answer doesn't hold.
-- **Runner:** 0.2.2 reads a `message_stop` with no `message_delta` as an abandoned attempt. It follows a retry from the start and calls `onTextRetracted`, and stops with `replyRepairedAfterOverload` on a continuation or on a retry without streaming that calls tools. https://github.com/enspyrco/claude_code_runner/pull/9.
+  - `claude_code_runner` 0.2.1 follows only the first repair. It fails a continuation that dropped a tool call (`toolsWithoutToolUse`), misses tool calls from a non-streaming retry until its deadline, and gives `onText` text that the answer doesn't hold.
+- **Package:** `claude_code_runner` 0.2.2 reads a `message_stop` with no `message_delta` as an abandoned attempt. It follows a retry from the start and calls `onTextRetracted`, and stops with `replyRepairedAfterOverload` on a continuation or on a retry without streaming that calls tools. https://github.com/enspyrco/claude_code_as_model/pull/9.
 - **Unchecked:** the real API's mid-stream error, other versions, a second overload during the repair.
 - **Raw.**
 
@@ -523,72 +523,72 @@ An experiment whose code or raw output survived has a folder here. The folder ho
   - Opus 4.6 sends `xhigh` as `high`, and so does Fable 5.2 on 2.1.112, without a warning.
   - 2.1.112 ignores effort for Haiku, Sonnet and Opus 5.5, which it doesn't know. 2.1.326, which enspyr-syd runs, sends it to them as 2.1.332 does (9 Dec: no flag, `low`, `medium`, `max`).
   - `--effort ultra` makes 2.1.112 exit 1 before any request; 2.1.332 warns on stderr and sends the default. Through the variable, `ultra` is ignored silently on both.
-- **Runner:** `ClaudeCodeSetup.effort` (0.2.3), the flag's five levels or null for the model's default, passed as `--effort` and part of the setup's equality.
+- **Package:** `ClaudeCodeSetup.effort` (`claude_code_runner` 0.2.3), the flag's five levels or null for the model's default, passed as `--effort` and part of the setup's equality.
 - **Unchecked:** what the real API does with each level; other models and versions.
 - **Raw.**
 
 ### 44. claude_code_api_error_lines
-- **9 Dec. Stand-in API failing every request in twelve ways (eleven HTTP errors and in-stream ones, plus `max_tokens`), and once with `max_tokens`, 2.1.332, through `replay_scenario`; each output then fed to the runner through `FakeClaude`. [Folder](claude_code_api_error_lines/).**
-- **Question:** when retries don't fix an API failure, does Claude Code say what failed in fields the runner could type, rather than only in words?
+- **9 Dec. Stand-in API failing every request in twelve ways (eleven HTTP errors and in-stream ones, plus `max_tokens`), and once with `max_tokens`, 2.1.332, through `replay_scenario`; each output then fed to the package through `FakeClaude`. [Folder](claude_code_api_error_lines/).**
+- **Question:** when retries don't fix an API failure, does Claude Code say what failed in fields the package could type, rather than only in words?
 - **Result:**
   - Every failure ends in a synthetic `assistant` line (`model: "<synthetic>"`, `is_api_error_message: true`) and a `result` with `is_error: true`. The assistant line carries `error`, `api_error_status`, `api_error_type` and sometimes `api_error`. The `result` repeats all of them except `error`.
   - `error` is Claude Code's own coarse category, 13 values, and doesn't follow the API's type: a 529 overload is `server_error`, a 403 is `authentication_failed`, a plain 400 is `unknown`. Only `error` tells `billing_error` apart from another 400.
   - `api_error` is the typed kind, described in the binary's SDK schema but marked `@internal` (41 values, "treat an unknown value as absent"). Plain HTTP failures have none; `max_output_tokens` does.
   - With default retries, a 529 surfaces after 11 requests and 173 s; the backoff is capped at about 35 s.
   - A reply cut by `max_tokens` is continued with a synthetic "Output token limit hit. Resume directly…" message, up to three times. When the continuation finishes, Claude Code's `result` holds only the continuation, and the cut text is lost.
-  - Runner 0.2.3 gives every failure `claudeCodeError`. A finished `max_tokens` continuation is `Answered` with the second part only, while `onText` got both parts and no retraction.
+  - `claude_code_runner` 0.2.3 gives every failure `claudeCodeError`. A finished `max_tokens` continuation is `Answered` with the second part only, while `onText` got both parts and no retraction.
   - 13 Dec: a reply cut by `model_context_window_exceeded` is continued the same way, with the same "Output token limit hit" message and three continuations; the final error says the context window is full, but its `api_error` is still `max_output_tokens`.
-- **Runner:** `ApiFailed` (0.3.0), with Claude Code's category, cause and status, and a `kind`. https://github.com/enspyrco/claude_code_runner/pull/12. A `max_tokens` or context-window cut ends the run as `Answered` with `AnswerStop.cutOff` (0.3.1). https://github.com/enspyrco/claude_code_runner/pull/13.
+- **Package:** `ApiFailed` (`claude_code_runner` 0.3.0), with Claude Code's category, cause and status, and a `kind`. https://github.com/enspyrco/claude_code_as_model/pull/12. A `max_tokens` or context-window cut ends the run as `Answered` with `AnswerStop.cutOff` (`claude_code_runner` 0.3.1). https://github.com/enspyrco/claude_code_as_model/pull/13.
 - **Unchecked:** the real API's bodies, connection failures, `api_error_code`, other versions.
 - **Raw.**
 
 ### 45. claude_code_signed_out_lines
-- **12 Dec. No credential at all, 2.1.332: a plain `claude -p`, and the runner's planted lines through `replay_scenario` with `SIGNED_OUT=1 STEP=1`; the second output then fed to the runner through `FakeClaude`. [Folder](claude_code_signed_out_lines/).**
-- **Question:** does a signed-out Claude Code print its API failure line while messages are appended, before the model is asked, as runner 0.3.0 assumed?
+- **12 Dec. No credential at all, 2.1.332: a plain `claude -p`, and the package's planted lines through `replay_scenario` with `SIGNED_OUT=1 STEP=1`; the second output then fed to the package through `FakeClaude`. [Folder](claude_code_signed_out_lines/).**
+- **Question:** does a signed-out Claude Code print its API failure line while messages are appended, before the model is asked, as `claude_code_runner` 0.3.0 assumed?
 - **Result:**
   - No. A `shouldQuery: false` message is acknowledged as usual; the failure comes only after the question.
   - The line is `error: "authentication_failed"`, "Not logged in · Please run /login", with no `api_error` and no status. The `result` has `is_error: true` and `subtype: "success"`.
-  - Runner 0.3.1 gives `ApiFailed(authenticationFailed, asked: true)`, kind `setup`, and no alarm.
-- **Runner:** a replay test of the recording. Its `asked: false` path for a failure line before the question still has no recording behind it.
+  - `claude_code_runner` 0.3.1 gives `ApiFailed(authenticationFailed, asked: true)`, kind `setup`, and no alarm.
+- **Package:** a replay test of the recording. Its `asked: false` path for a failure line before the question still has no recording behind it.
 - **Unchecked:** the other failures raised before a request (gateway sign-in, stored login refused), other versions.
 - **Raw.**
 
 46 is claude_code_driver's (the VisionFive 2 startup timings).
 
 ### 47. sdk_reference_recording
-- **12 Dec. The TypeScript Agent SDK 0.3.346 and runner 0.3.1, each asking one question with one tool through a recording `claude` (2.1.332), against the stand-in API. [Folder](sdk_reference_recording/).**
-- **Question:** how does Anthropic's own client drive Claude Code, line for line, beside the runner?
+- **12 Dec. The TypeScript Agent SDK 0.3.346 and `claude_code_runner` 0.3.1, each asking one question with one tool through a recording `claude` (2.1.332), against the stand-in API. [Folder](sdk_reference_recording/).**
+- **Question:** how does Anthropic's own client drive Claude Code, line for line, beside the package?
 - **Result:**
-  - The SDK starts `claude` with 8 arguments (no `-p`, no MCP config, no system prompt flag) and puts the system prompt and its MCP servers' whole tool lists in one `initialize` control request. So `claude` never runs an MCP handshake with it; under the runner it runs `initialize`, `notifications/initialized` and `tools/list`, and the runner asks `mcp_status` twice.
+  - The SDK starts `claude` with 8 arguments (no `-p`, no MCP config, no system prompt flag) and puts the system prompt and its MCP servers' whole tool lists in one `initialize` control request. So `claude` never runs an MCP handshake with it; under the package it runs `initialize`, `notifications/initialized` and `tools/list`, and the package asks `mcp_status` twice.
   - The SDK answers `can_use_tool` with `{"behavior":"allow","updatedInput","toolUseID"}`.
-  - Its defaults add `/api/hello`, a session-title request that sends the question to the model, and `DeferredToolPlaceholder`; the runner's environment takes all three away.
-  - The main request is otherwise the same, except the billing entrypoint (`sdk-ts` against `sdk-cli`) and the tokens-left line, which only the runner's request has.
-- **Runner:** nothing yet. Starting with an `initialize` request carrying the tool list could replace the MCP handshake and the `mcp_status` polling.
+  - Its defaults add `/api/hello`, a session-title request that sends the question to the model, and `DeferredToolPlaceholder`; the package's environment takes all three away.
+  - The main request is otherwise the same, except the billing entrypoint (`sdk-ts` against `sdk-cli`) and the tokens-left line, which only the package's request has.
+- **Package:** nothing yet. Starting with an `initialize` request carrying the tool list could replace the MCP handshake and the `mcp_status` polling.
 - **Unchecked:** why the SDK's request lacks the tokens-left line (answered by experiment 48); other versions.
 - **Raw.**
 
 ### 48. sdk_reference_recording, the tokens-left line
 - **14 Dec. Experiment 47's SDK side rerun seven times, each changing one thing through `SDK_EXTRA_ENV` or `SDK_EXTRA_ARGS`, on 2.1.332 and SDK 0.3.346. [Folder](sdk_reference_recording/).**
-- **Question:** why does the runner's main request end with `<total_tokens>15000000 tokens left</total_tokens>` and the SDK's not?
+- **Question:** why does the package's main request end with `<total_tokens>15000000 tokens left</total_tokens>` and the SDK's not?
 - **Result:**
   - Nonessential traffic. With `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` the SDK's requests carry the line; without it they don't. `ENABLE_TOOL_SEARCH=false`, `CLAUDE_CODE_ENTRYPOINT=sdk-cli` and `CLAUDE_CODE_SDK_READS_SESSION_STATE=0` each change nothing. `CLAUDE_CODE_TOTAL_TOKENS_REMINDER=padded-countdown` brings the line back.
   - The line is the `totalTokensReminder` setting. Claude Code takes it from `CLAUDE_CODE_TOTAL_TOKENS_REMINDER`, then settings, then the feature flag `tengu_lapis_anchor`. With no flag it falls back to `padded-countdown` for a model with the `total_tokens_reminder` capability, counting down from 15,000,000.
   - Allowing nonessential traffic lets Claude Code fetch Anthropic's feature flags from Anthropic's own servers, even with the API pointed at the stand-in. With no sign-in, `tengu_lapis_anchor` came back `"off"`. A signed-in account's cached flags on this machine say `"padded-countdown"`, with budget 15,000,000.
-  - So the runner, which turns nonessential traffic off, gets Claude Code's built-in default. That is the line a signed-in account gets today, and no flag change can reach it.
-- **Runner:** the `tokensLeftLine` doc now says the flags can't reach it. No code change.
+  - So the package, which turns nonessential traffic off, gets Claude Code's built-in default. That is the line a signed-in account gets today, and no flag change can reach it.
+- **Package:** the `tokensLeftLine` doc now says the flags can't reach it. No code change.
 - **Unchecked:** what the flag gives other accounts or plans; whether `CLAUDE_CODE_OAUTH_TOKEN` with nonessential traffic allowed fetches the signed-in value.
 - **Raw:** not kept. `run.sh sdk` with `SDK_EXTRA_ENV` reproduces each run; the counts are in the folder's README.
 
-### 49. Declaring the runner's MCP server in `initialize`
-- **14 Dec. Claude Code 2.1.332 and 2.1.311, started with the runner's flags but no `--mcp-config`, and given an `initialize` control request carrying `sdkMcpServers` and `sdkMcpServerManifests` as experiment 47's SDK does; then the contract test, and `run.sh runner` three times each before and after.**
-- **Question:** can the runner declare its server the SDK's way, and skip the MCP handshake and the `mcp_status` polling?
+### 49. Declaring the package's MCP server in `initialize`
+- **14 Dec. Claude Code 2.1.332 and 2.1.311, started with the package's flags but no `--mcp-config`, and given an `initialize` control request carrying `sdkMcpServers` and `sdkMcpServerManifests` as experiment 47's SDK does; then the contract test, and `run.sh claude_code_as_model` three times each before and after.**
+- **Question:** can the package declare its server the SDK's way, and skip the MCP handshake and the `mcp_status` polling?
 - **Result:**
-  - 2.1.332 answers `initialize` with `sdk_mcp_manifests_parked: {"tools": "parked"}`, and `mcp_status` straight after shows the server `connected` with its tools. Claude Code sends the runner no `mcp_message` before the first turn; it used to send three.
+  - 2.1.332 answers `initialize` with `sdk_mcp_manifests_parked: {"tools": "parked"}`, and `mcp_status` straight after shows the server `connected` with its tools. Claude Code sends the package no `mcp_message` before the first turn; it used to send three.
   - Keeping `--mcp-config` beside the manifest breaks it: `mcp_status` is then empty while Claude Code shakes hands over MCP.
-  - 2.1.311 has no manifest field. It ignores it and shakes hands over MCP, which the runner still answers. The contract test passes 7/7 on both.
+  - 2.1.311 has no manifest field. It ignores it and shakes hands over MCP, which the package still answers. The contract test passes 7/7 on both.
   - Claude Code's schema says a host must keep answering `mcp_message` as if the manifest were absent, and that `sdk_mcp_manifests_parked` reports what became of each entry.
   - Not faster: the first user line was written at 181, 213 and 191 ms before, 186, 191 and 191 ms after. Claude Code's own start dominates and the handshake was already hidden inside it. The gain is fewer moving parts, not time.
-- **Runner:** 0.4.0 declares its server in `initialize` and drops `--mcp-config`. `toolsNeverListed` becomes `initializeUnanswered`.
+- **Package:** `claude_code_as_model` 0.1.0 declares its server in `initialize` and drops `--mcp-config`. `toolsNeverListed` becomes `initializeUnanswered`.
 - **Unchecked:** versions between 2.1.311 and 2.1.332, to find where the manifest arrived; passing the system prompt in `initialize` too, as the SDK does, in place of the file.
 - **Raw:** not kept. 2.1.311 came from npm's `@anthropic-ai/claude-code-darwin-arm64`.
 

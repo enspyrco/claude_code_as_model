@@ -1,9 +1,9 @@
 #!/bin/zsh
-# run.sh <sdk|runner>: asks one question through the Agent SDK or through the
-# runner, each starting the recording claude in place of the real one, against
-# a fresh stand-in API on API_PORT (default 18759) whose first reply calls
-# mcp__tools__read_note twice and whose later ones say "done". Writes to OUT
-# (default a folder in the system temp directory):
+# run.sh <sdk|claude_code_as_model>: asks one question through the Agent SDK or
+# through this package, each starting the recording claude in place of the real
+# one, against a fresh stand-in API on API_PORT (default 18759) whose first
+# reply calls mcp__tools__read_note twice and whose later ones say "done".
+# Writes to OUT (default a folder in the system temp directory):
 #   <side>.record.jsonl  what passed between the client and claude
 #   <side>.api.jsonl     the requests the stand-in received
 #   <side>.stdout        what the client printed
@@ -36,9 +36,9 @@ case $side in
   sdk)
     (cd $here/sdk && [[ -d node_modules ]] || npm install --silent) || exit 1
     (cd $here/sdk && node ask.mjs $scratch/claude $scratch/work $scratch) > $out/$side.stdout 2>&1 ;;
-  runner)
+  claude_code_as_model)
     (cd $probes && dart run bin/ask_through_claude_code_as_model.dart $scratch/claude $scratch/work) > $out/$side.stdout 2>&1 ;;
-  *) echo "run.sh <sdk|runner>"; kill $api; exit 2 ;;
+  *) echo "run.sh <sdk|claude_code_as_model>"; kill $api; exit 2 ;;
 esac
 echo "$side exit $? -> $out/$side.record.jsonl"
 kill $api
