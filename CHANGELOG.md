@@ -26,6 +26,9 @@
   which the runner still answers, and the runner logs that it did.
   `FailureReason.toolsNeverListed` is replaced by
   `FailureReason.initializeUnanswered`.
+- A test tagged `claude` reads the installed Claude Code's binary for its
+  API error categories and causes, and names any the runner does not know.
+  2.1.311 sends 30 of the 41 causes, 2.1.332 all 41.
 
 ## 0.3.1
 

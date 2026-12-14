@@ -95,7 +95,12 @@ answers. The model's message ends, the runner returns the calls as
 `ToolsProposed` and ends the process. Nothing ran.
 
 These walls were checked against Claude Code 2.1.311 and later;
-`ClaudeCodeVersion.supported` says whether a version is one of them.
+`ClaudeCodeVersion.supported` says whether a version is one of them. To
+check a version before a host runs it, run the tests tagged `claude` from
+this package with that version installed, or named by
+`CLAUDE_CODE_CONTRACT_CLAUDE`: `dart test -t claude`. They run it against a
+stand-in API, and read its binary for API error values the runner does not
+know.
 
 ## What Claude Code adds regardless
 
