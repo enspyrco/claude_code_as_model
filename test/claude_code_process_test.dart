@@ -645,6 +645,29 @@ void main() {
     );
   });
 
+  test('a line from a child left holding claude\'s output, after the raw '
+      'output is closed, is never copied', () async {
+    final raw = File('${fake.dir.path}/run.jsonl');
+    final log = <String>[];
+    final ended = await runConversation(
+      setup(),
+      fake.launcher(
+        fake.script([init([]), result('ok')], lateLine: '{"type":"late"}'),
+      ),
+      planted: const [],
+      question: UserMessage.text('hi'),
+      deadline: const Duration(seconds: 10),
+      rawOutput: raw,
+      log: log.add,
+    );
+    expect(answered(ended).text, 'ok');
+    // The child prints three seconds after claude exits; the run gave up on
+    // the pipe after two, and closed the raw output.
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(raw.readAsStringSync(), isNot(contains('late')));
+    expect(log, isEmpty);
+  });
+
   test('raw output that cannot be written is said in the log, and the run '
       'still answers', () async {
     final log = <String>[];
@@ -1105,6 +1128,29 @@ done
       nothingRan(ended),
       'claude code offers MCP tools other than those asked for: '
       'mcp__tools__fetch_page mcp__tools__rm',
+    );
+    expect(fake.sent, isEmpty);
+  });
+
+  test('nothing runs when the runner\'s MCP server stays pending past five '
+      'seconds, and no message is written', () async {
+    final (ended, _) = await fake.ask(
+      fake.script(
+        [init([]), result('ok')],
+        mcpTools: ['fetch_page'],
+        serverStatus: 'pending',
+      ),
+      tools: [fetch],
+    );
+    expect(
+      ended.result,
+      isA<Failed>()
+          .having(
+            (f) => f.reason,
+            'reason',
+            FailureReason.mcpServerNotConnected,
+          )
+          .having((f) => f.asked, 'asked', isFalse),
     );
     expect(fake.sent, isEmpty);
   });

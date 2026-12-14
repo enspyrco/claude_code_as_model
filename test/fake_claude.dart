@@ -212,7 +212,8 @@ final class FakeClaude {
   /// says whether it did: `initialize` as a Claude Code that took the
   /// runner's MCP manifest, or, when not [takesManifest], as one that did
   /// not and then asks the runner's server for its tools over MCP;
-  /// `mcp_status` with [mcpTools], an
+  /// `mcp_status` with [mcpTools] on a server whose status is
+  /// [serverStatus], an
   /// appended user message with init (listing [initTools]) the first time
   /// and an acknowledgement ([onAppend] in its place when given, as a
   /// Claude Code that asked the model anyway), and anything else of the
@@ -222,6 +223,7 @@ final class FakeClaude {
     List<String> initTools, {
     List<String>? onAppend,
     bool takesManifest = true,
+    String serverStatus = 'connected',
   }) {
     final status = jsonEncode([
       for (final name in mcpTools) {'name': name},
@@ -237,7 +239,7 @@ control() {
       return 0;;
     *'"subtype":"mcp_status"'*)
       id=\$(printf '%s' "\$1" | sed 's/.*"request_id":"\\([^"]*\\)".*/\\1/')
-      printf '%s%s%s\\n' '{"type":"control_response","response":{"subtype":"success","request_id":"' "\$id" '","response":{"mcpServers":[{"name":"tools","status":"connected","tools":$status}]}}}'
+      printf '%s%s%s\\n' '{"type":"control_response","response":{"subtype":"success","request_id":"' "\$id" '","response":{"mcpServers":[{"name":"tools","status":"$serverStatus","tools":$status}]}}}'
       return 0;;
     '{"type":"user","shouldQuery":false'*)
       [ -z "\$inited" ] && { printf '%s\\n' '${init(initTools)}'; inited=1; }
@@ -262,15 +264,20 @@ control() {
   /// for an appended message in place of its acknowledgement. [pause] is
   /// slept after each of [lines], as a model that writes slowly. When not
   /// [takesManifest], it connects the runner's server over MCP.
+  /// [serverStatus] is the status `mcp_status` gives the runner's server.
+  /// [lateLine] is printed by a child it leaves behind, holding its output
+  /// open, three seconds after it exits.
   String script(
     List<String> lines, {
     int exit = 0,
     bool hang = false,
+    String? lateLine,
     Duration? pause,
     List<String> mcpTools = const [],
     List<String>? initTools,
     List<String>? onAppend,
     bool takesManifest = true,
+    String serverStatus = 'connected',
   }) {
     final out = File('${dir.path}/out.jsonl')
       ..writeAsStringSync(lines.map((l) => '$l\n').join());
@@ -290,13 +297,14 @@ for a in "\$@"; do
   fi
   prev="\$a"
 done
-${_prelude(mcpTools, initTools ?? [for (final t in mcpTools) 'mcp__tools__$t'], onAppend: onAppend, takesManifest: takesManifest)}
+${_prelude(mcpTools, initTools ?? [for (final t in mcpTools) 'mcp__tools__$t'], onAppend: onAppend, takesManifest: takesManifest, serverStatus: serverStatus)}
 while IFS= read -r line; do
   printf '%s\\n' "\$line" >> $r/stdin
   control "\$line" && continue
   echo "read \$\$" >> $r/log
   ${pause == null ? 'cat ${out.path}' : "while IFS= read -r l; do printf '%s\\n' \"\$l\"; sleep ${pause.inMilliseconds / 1000}; done < ${out.path}"}
   ${hang ? 'sleep 30' : ''}
+  ${lateLine == null ? '' : "(sleep 3; printf '%s\\n' '$lateLine'; sleep 1) &"}
   exit $exit
 done
 exit $exit
