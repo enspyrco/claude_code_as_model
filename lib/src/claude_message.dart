@@ -70,7 +70,7 @@ final class OfferedTool {
   final String description;
   final JsonObject inputSchema;
 
-  /// The tool as the runner's MCP server lists it.
+  /// The tool as the package's MCP server lists it.
   JsonObject toJson() => JsonObject.of({
     'name': name.value,
     'description': description,

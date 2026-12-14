@@ -1,7 +1,7 @@
 import 'dart:io';
 
 /// Runs a program to completion; [Process.run] unless a test passes another.
-typedef ProcessRunner = Future<ProcessResult> Function(
+typedef RunProcess = Future<ProcessResult> Function(
   String executable,
   List<String> arguments, {
   Map<String, String>? environment,
@@ -36,7 +36,7 @@ final class ClaudeCodeVersion {
   static Future<ClaudeCodeVersion?> of(
     String executable, {
     String? path,
-    ProcessRunner run = Process.run,
+    RunProcess run = Process.run,
   }) async {
     try {
       final r = await run(
@@ -56,7 +56,7 @@ final class ClaudeCodeVersion {
   final int minor;
   final int patch;
 
-  /// Whether the runner can start this Claude Code: 2.1.311 or later, the
+  /// Whether the package can start this Claude Code: 2.1.311 or later, the
   /// versions its walls were checked against.
   bool get supported => atLeast(_oldestSupported);
 

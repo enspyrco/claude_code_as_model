@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:claude_code_runner/claude_code_runner.dart';
+import 'package:claude_code_as_model/claude_code_as_model.dart';
 
 final haiku = ClaudeModel.parse('claude-haiku-5-5')!;
 final token = ClaudeCodeSetupToken.parse('sk-ant-oat01-${'a' * 95}')!;
@@ -210,14 +210,14 @@ final class FakeClaude {
   /// The shell both stand-ins begin with. It defines `control`, which
   /// answers a line of stdin that is not the message the model answers and
   /// says whether it did: `initialize` as a Claude Code that took the
-  /// runner's MCP manifest, or, when not [takesManifest], as one that did
-  /// not and then asks the runner's server for its tools over MCP;
+  /// package's MCP manifest, or, when not [takesManifest], as one that did
+  /// not and then asks the package's server for its tools over MCP;
   /// `mcp_status` with [mcpTools] on a server whose status is
   /// [serverStatus], an
   /// appended user message with init (listing [initTools]) the first time
   /// and an acknowledgement ([onAppend] in its place when given, as a
   /// Claude Code that asked the model anyway), and anything else of the
-  /// runner's with nothing.
+  /// package's with nothing.
   String _prelude(
     List<String> mcpTools,
     List<String> initTools, {
@@ -263,8 +263,8 @@ control() {
   /// appended message, the offered ones by default. [onAppend] is printed
   /// for an appended message in place of its acknowledgement. [pause] is
   /// slept after each of [lines], as a model that writes slowly. When not
-  /// [takesManifest], it connects the runner's server over MCP.
-  /// [serverStatus] is the status `mcp_status` gives the runner's server.
+  /// [takesManifest], it connects the package's server over MCP.
+  /// [serverStatus] is the status `mcp_status` gives the package's server.
   /// [lateLine] is printed by a child it leaves behind, holding its output
   /// open, three seconds after it exits.
   String script(
@@ -353,7 +353,7 @@ done
   }
 
   /// The messages the `claude` [pid] was written, each decoded, leaving
-  /// out the runner's dealings with its MCP server and its control
+  /// out the package's dealings with its MCP server and its control
   /// requests.
   List<Map<String, Object?>> messagesTo(String pid) =>
       _messages(File('${notes.path}/messages.$pid'));
@@ -367,7 +367,7 @@ done
 
   String noted(String name) => File('${notes.path}/$name').readAsStringSync();
 
-  /// Every line `claude` read, each decoded: the runner's control messages
+  /// Every line `claude` read, each decoded: the package's control messages
   /// and the messages of the conversation.
   List<Map<String, Object?>> get read => [
     for (final line in const LineSplitter().convert(noted('stdin')))

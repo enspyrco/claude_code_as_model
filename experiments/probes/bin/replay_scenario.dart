@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:claude_code_runner_probes/probe_switches.dart';
-import 'package:claude_code_runner_probes/stand_in_mcp_server.dart';
+import 'package:claude_code_as_model_probes/probe_switches.dart';
+import 'package:claude_code_as_model_probes/stand_in_mcp_server.dart';
 
 /// `replay_scenario <scenario.json> <out.jsonl> <claude>`: runs claude the
 /// way claude_code_driver did (the SDK stand-in MCP server, permission

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:checked_json/checked_json.dart';
-import 'package:claude_code_runner/claude_code_runner.dart';
+import 'package:claude_code_as_model/claude_code_as_model.dart';
 import 'package:test/test.dart';
 
 import 'fake_claude.dart';
@@ -169,7 +169,7 @@ void main() {
       question: UserMessage.text('c'),
     );
     // The fake acknowledges each appended message as it reads it; the
-    // runner's initialize and MCP check come first.
+    // package's initialize and MCP check come first.
     expect(
       [
         for (final m in fake.read)
@@ -259,7 +259,7 @@ void main() {
     );
   });
 
-  test('declares the runner\'s MCP server, with the caller\'s tools, in its '
+  test('declares the package\'s MCP server, with the caller\'s tools, in its '
       'first line', () async {
     final log = <String>[];
     await fake.ask(
@@ -275,7 +275,7 @@ void main() {
     );
     expect(fake.read.first, {
       'type': 'control_request',
-      'request_id': 'runner-0',
+      'request_id': 'request-0',
       'request': {
         'subtype': 'initialize',
         'sdkMcpServers': ['tools'],
@@ -318,7 +318,7 @@ void main() {
     );
     expect(answered(ended).text, 'ok');
     expect(log, [
-      'claude code did not take the runner\'s MCP manifest (not_honoured)',
+      'claude code did not take the package\'s MCP manifest (not_honoured)',
     ]);
     final answer = fake.read.firstWhere((m) => m['type'] == 'control_response');
     expect(answer['response'], {
@@ -684,7 +684,7 @@ void main() {
     expect(log, contains(contains('raw output to')));
   });
 
-  test('a claude that refuses the runner\'s initialize is never written a '
+  test('a claude that refuses the package\'s initialize is never written a '
       'message', () async {
     // Answers every control request with an error.
     final claude = File('${fake.dir.path}/claude-refusing')
@@ -1048,7 +1048,7 @@ done
     );
   });
 
-  test('claude asking the runner to run a tool is never answered, and ends '
+  test('claude asking the package to run a tool is never answered, and ends '
       'the run with an alarm', () async {
     final log = <String>[];
     final (ended, _) = await fake.ask(
@@ -1069,7 +1069,7 @@ done
           .having((f) => f.reason, 'reason', FailureReason.askedToRunTool)
           .having((f) => f.reason.isAlarm, 'isAlarm', isTrue),
     );
-    expect(log, contains(contains('ALARM: claude code asked the runner')));
+    expect(log, contains(contains('ALARM: claude code asked the package')));
     expect(
       [
         for (final m in fake.read)
@@ -1132,7 +1132,7 @@ done
     expect(fake.sent, isEmpty);
   });
 
-  test('nothing runs when the runner\'s MCP server stays pending past five '
+  test('nothing runs when the package\'s MCP server stays pending past five '
       'seconds, and no message is written', () async {
     final (ended, _) = await fake.ask(
       fake.script(

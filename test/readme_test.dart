@@ -11,7 +11,7 @@ void main() {
     ).firstMatch(readme)?.group(1);
     expect(
       shown,
-      File('example/claude_code_runner_example.dart').readAsStringSync(),
+      File('example/claude_code_as_model_example.dart').readAsStringSync(),
     );
   });
 }

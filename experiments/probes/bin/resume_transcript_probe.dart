@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:claude_code_runner_probes/stand_in_mcp_server.dart';
+import 'package:claude_code_as_model_probes/stand_in_mcp_server.dart';
 
 /// `resume_transcript_probe <port> <out> <claude command...>`: plants a
 /// `--resume` transcript whose assistant turn calls tools, then sends a

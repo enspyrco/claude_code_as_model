@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:claude_code_runner/claude_code_runner.dart';
+import 'package:claude_code_as_model/claude_code_as_model.dart';
 
 Future<void> main() async {
   final version = await ClaudeCodeVersion.of('claude');
   if (version == null || !version.supported) {
-    throw StateError('no Claude Code this runner supports');
+    throw StateError('no Claude Code this package supports');
   }
 
   final ended = await runConversation(

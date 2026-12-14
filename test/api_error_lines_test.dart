@@ -1,20 +1,20 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:claude_code_runner/claude_code_runner.dart';
+import 'package:claude_code_as_model/claude_code_as_model.dart';
 import 'package:test/test.dart';
 
 import 'fake_claude.dart';
 
 /// Experiment 44's recordings of Claude Code 2.1.332 when the API fails
-/// for good, replayed through the runner.
+/// for good, replayed through the package.
 void main() {
   late FakeClaude fake;
 
   setUp(() async => fake = await FakeClaude.create());
   tearDown(() => fake.delete());
 
-  /// The lines of a recorded case after its init, as the runner's fake
+  /// The lines of a recorded case after its init, as the package's fake
   /// prints them: the model's stream, Claude Code's retries, its messages
   /// and its result. The replay's own `WROTE` and `EXIT` lines are not
   /// JSON, and are left out.
@@ -74,7 +74,7 @@ void main() {
       };
 
   // Claude Code continues a reply cut by max_tokens or by a full context
-  // window with a message of its own; the runner ends the run at the cut,
+  // window with a message of its own; the package ends the run at the cut,
   // so neither the continuation nor the error after the last one is
   // reached.
   for (final name in [
