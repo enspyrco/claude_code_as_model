@@ -1,8 +1,8 @@
 # api_overload_mid_reply
 
-What Claude Code prints, and what it asks the API next, when the API answers `overloaded_error` part way through a reply. Run on 8 Dec 2026 on Claude Code 2.1.332, against the stand-in API. Experiment 42 in [experimental-results.md](../experimental-results.md), and https://github.com/enspyrco/claude_code_runner/issues/6.
+What Claude Code prints, and what it asks the API next, when the API answers `overloaded_error` part way through a reply. Run on 8 Dec 2026 on Claude Code 2.1.332, against the stand-in API. Experiment 42 in [experimental-results.md](../experimental-results.md), and https://github.com/enspyrco/claude_code_as_model/issues/6.
 
-The question came from the runner's reader. A second `message_start` after a message with no tool calls throws away the text so far and takes the new message as the answer, on the theory that Claude Code retries after an overload. Nobody had recorded that retry.
+The question came from the package's reader. A second `message_start` after a message with no tool calls throws away the text so far and takes the new message as the answer, on the theory that Claude Code retries after an overload. Nobody had recorded that retry.
 
 ## Method
 
@@ -29,15 +29,15 @@ Each case has `<case>.out.jsonl` (claude's stdout) and `<case>.api.jsonl` (the r
 
 **What Claude Code does depends on how much of the reply had arrived.** Three different repairs:
 
-1. **Nothing but `message_start` arrived: it retries the stream.** For `http529` it prints `{"type":"system","subtype":"api_retry","attempt":1,"max_retries":10,"retry_delay_ms":586,"error_status":529,"error":"overloaded"}` and then the retry's stream. For `before-start` nothing shows on stdout at all. For `after-start` it prints its own `message_stop` for the failed attempt (no `message_delta` before it), then the retry's `message_start`. This is the only case that matches the runner's theory.
+1. **Nothing but `message_start` arrived: it retries the stream.** For `http529` it prints `{"type":"system","subtype":"api_retry","attempt":1,"max_retries":10,"retry_delay_ms":586,"error_status":529,"error":"overloaded"}` and then the retry's stream. For `before-start` nothing shows on stdout at all. For `after-start` it prints its own `message_stop` for the failed attempt (no `message_delta` before it), then the retry's `message_start`. This is the only case that matches the package's theory.
 2. **Part of a block arrived, but no block finished: it retries without streaming** (`after-text`). It prints the partial text, then its own `content_block_stop` and `message_stop`. The second request has `stream: false`, and `max_tokens` drops from 128000 to 64000. The retry's reply then reaches stdout **only as `assistant` lines**, one per block, followed by `result`: no `message_start`, no text deltas, no stream events for its tool calls (`after-text-mcp`), and then the `can_use_tool` request. When the stand-in answered the non-streaming request with a stream, Claude Code's `result` said "This was the non-streaming retry of streaming request".
 3. **At least one block finished: it keeps the finished blocks and asks the model to continue** (`after-block`, `in-tool-mcp`). The finished text block gets its `assistant` line, the half-built tool call is dropped without a line, and Claude Code prints its own `message_stop`. Then it prints a `user` line marked `"isSynthetic": true` and sends a new request whose messages end with the kept assistant text and a user message: `<system-reminder>Your response above was cut off mid-stream. Resume directly from where it stops — no apology, no recap. If none of it survived, answer the request from the start.</system-reminder>`. The second message continues the first, it doesn't replace it. Claude Code's own `result` holds only the second message's text ("done").
 
 **Every abandoned attempt ends in a `message_stop` with no `message_delta` before it.** The API always sends `message_delta` with the stop reason before a real `message_stop`, so this is the one signal common to all three repairs.
 
-## What the runner does with each
+## What the package does with each
 
-Each `out.jsonl` was replayed through the runner's reader (0.2.1) as a fake `claude`, with the tool renamed to the runner's MCP server:
+Each `out.jsonl` was replayed through the reader in `claude_code_runner` 0.2.1 as a fake `claude`, with the tool renamed to the package's MCP server:
 
 | case | the run ends with | `onText` was given | |
 |---|---|---|---|
@@ -58,6 +58,6 @@ Each `out.jsonl` was replayed through the runner's reader (0.2.1) as a fake `cla
 
 Temp paths are `<tmp>/` and `device_id` values are `<device>`. No line carries an account id, an email or a token; the session ids are random per run.
 
-## What changed in the runner
+## What changed in the package
 
-0.2.2 reads a `message_stop` with no `message_delta` as an abandoned attempt. It follows a retry from the start, and calls the new `onTextRetracted` so a caller showing live text can drop it. It answers a text-only retry without streaming from Claude Code's `result`. It stops with `FailureReason.replyRepairedAfterOverload` on a continuation, or on a retry without streaming that calls tools: https://github.com/enspyrco/claude_code_runner/pull/9.
+`claude_code_runner` 0.2.2 reads a `message_stop` with no `message_delta` as an abandoned attempt. It follows a retry from the start, and calls the new `onTextRetracted` so a caller showing live text can drop it. It answers a text-only retry without streaming from Claude Code's `result`. It stops with `FailureReason.replyRepairedAfterOverload` on a continuation, or on a retry without streaming that calls tools: https://github.com/enspyrco/claude_code_as_model/pull/9.

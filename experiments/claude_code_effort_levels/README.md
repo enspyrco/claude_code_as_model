@@ -33,7 +33,7 @@ Files: `raw/<version>/<model>.<effort>.api.jsonl` holds the request bodies and h
 4. **`ultra` differs by version.** 2.1.112 refuses it and exits 1 before any request: `error: option '--effort <level>' argument 'ultra' is invalid. It must be one of: low, medium, high, xhigh, max`. 2.1.332 says on stderr `Warning: Unknown --effort value 'ultra' — ignoring it and using the default effort. Valid values: low, medium, high, xhigh, max.`, and sends the model's default.
 5. **`CLAUDE_CODE_EFFORT_LEVEL` sends the same as the flag** for `low` and `max`, on both versions. Through the variable, `ultra` is ignored on both versions with nothing on stderr, and the default is sent.
 
-## What changed in the runner
+## What changed in the package
 
 `ClaudeCodeSetup.effort`, a `ClaudeCodeEffort` of the flag's five levels or null for the model's default, is passed as `--effort`. It is part of the setup's equality, so a `claude` started at one effort is never taken for a setup with another. `ultra` can't be built: on 2.1.112 it would stop `claude` from starting.
 
@@ -41,7 +41,7 @@ Files: `raw/<version>/<model>.<effort>.api.jsonl` holds the request bodies and h
 
 - What the real API does with each level. The stand-in shows only what Claude Code sends.
 - Models other than these eight, and versions other than these three. On 2.1.326, `high`, `xhigh`, `ultra`, the variable, and the models before Opus 4.7.
-- Whether a resumed or kept `claude` can change its effort mid-session. The runner never asks it to.
+- Whether a resumed or kept `claude` can change its effort mid-session. The package never asks it to.
 
 ## Scrub
 
