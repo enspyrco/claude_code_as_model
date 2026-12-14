@@ -1,6 +1,6 @@
-/// The installed Claude Code, run through the runner against a stand-in
+/// The installed Claude Code, run through the package against a stand-in
 /// Messages API: checks what no run can see for itself. The messages the
-/// runner is given reach the model as real turns, exactly and in order,
+/// package is given reach the model as real turns, exactly and in order,
 /// tool calls and results as real blocks; the model is offered exactly the
 /// caller's tools; and a reply that calls them comes back as a proposal
 /// with nothing run and nothing more asked. Run it for every Claude Code a
@@ -13,7 +13,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:checked_json/checked_json.dart';
-import 'package:claude_code_runner/claude_code_runner.dart';
+import 'package:claude_code_as_model/claude_code_as_model.dart';
 import 'package:test/test.dart';
 
 import 'fake_claude.dart';
@@ -27,7 +27,7 @@ void main() {
     test(
       'the messages reach the model as real turns',
       () {},
-      skip: '`$command --version` names no Claude Code the runner knows',
+      skip: '`$command --version` names no Claude Code the package knows',
     );
     return;
   }

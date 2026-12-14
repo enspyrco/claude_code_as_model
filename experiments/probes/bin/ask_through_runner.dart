@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:checked_json/checked_json.dart';
-import 'package:claude_code_runner/claude_code_runner.dart';
+import 'package:claude_code_as_model/claude_code_as_model.dart';
 
 /// `ask_through_runner <claude> <work folder>`: asks the runner the
 /// question `sdk_reference_recording`'s SDK script asks, with the same

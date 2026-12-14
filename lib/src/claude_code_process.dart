@@ -85,7 +85,7 @@ final class ClaudeCodeLauncher {
 
   /// Whether Claude Code ends the message the model answers with its line
   /// saying how many tokens are left. On by default: Claude Code's built-in
-  /// default for a model that supports it. The runner turns off Claude
+  /// default for a model that supports it. The package turns off Claude
   /// Code's nonessential traffic, so Anthropic's feature flags, which can
   /// switch the line off, never reach it.
   final bool tokensLeftLine;
@@ -115,16 +115,16 @@ final class ClaudeCodeLauncher {
 
   static void _silent(String _) {}
 
-  /// Every flag is there to take something away. The runner's own MCP
+  /// Every flag is there to take something away. The package's own MCP
   /// server is declared in its `initialize` request, not here.
   /// `--tools ""` offers the model no built-in tool; `--restricted` removes
   /// the tools that run code or reach the web even if a later Claude Code
   /// reads `--tools ""` differently; `--safe-mode` stops hooks, skills,
   /// plugins and MCP servers the user's settings would load, which
   /// `--setting-sources ""` alone does not, and leaves the SDK server the
-  /// runner declares and answers itself. `--permission-prompt-tool stdio`
-  /// has Claude Code ask the runner before any offered tool runs, which the
-  /// runner never answers. Never `--bare`: it reads only
+  /// package declares and answers itself. `--permission-prompt-tool stdio`
+  /// has Claude Code ask the package before any offered tool runs, which the
+  /// package never answers. Never `--bare`: it reads only
   /// `ANTHROPIC_API_KEY`, never the seat.
   ///
   /// The messages go in as stream-json: a text prompt is abandoned when
@@ -647,7 +647,7 @@ final class _Conversation {
       askedToRun: () => _settle(
         _failed(
           FailureReason.askedToRunTool,
-          'claude code asked the runner to run a tool',
+          'claude code asked the package to run a tool',
         ),
       ),
     );
@@ -669,13 +669,13 @@ final class _Conversation {
   }
 
   /// Asks Claude Code, before any message, which MCP tools it offers:
-  /// exactly the offered ones from the runner's one server, or no model
+  /// exactly the offered ones from the package's one server, or no model
   /// turn runs. Null when they are.
   Future<RunResult?> _checkMcp() async {
     if (await claude.initialized == null) {
       return const Failed(
         reason: FailureReason.initializeUnanswered,
-        why: 'claude code did not answer the runner\'s initialize',
+        why: 'claude code did not answer the package\'s initialize',
         asked: false,
       );
     }
@@ -701,7 +701,7 @@ final class _Conversation {
             {'mcpServers': [{'name': toolServer, 'status': 'pending'}]}:
           return const Failed(
             reason: FailureReason.mcpServerNotConnected,
-            why: 'the runner\'s MCP server did not connect within 5 s',
+            why: 'the package\'s MCP server did not connect within 5 s',
             asked: false,
           );
         case {
@@ -731,7 +731,7 @@ final class _Conversation {
           return Failed(
             reason: FailureReason.otherMcpServers,
             why:
-                'claude code offers MCP servers other than the runner\'s: '
+                'claude code offers MCP servers other than the package\'s: '
                 '${_clip(jsonEncode(status))}',
             asked: false,
           );
@@ -843,7 +843,7 @@ final class _Conversation {
       case _ when !_asked:
         _askedEarly();
       // After an overload, Claude Code may ask again without streaming, and
-      // then the reply comes only as these lines, which the runner does not
+      // then the reply comes only as these lines, which the package does not
       // collect calls from.
       case AssistantSpoke(callsTools: true) when _retrying:
         _stop(
@@ -893,7 +893,7 @@ final class _Conversation {
         if (arriving == null) {
           return _stop(
             FailureReason.inputForUnseenCall,
-            'input arrived for a tool call the runner never saw start',
+            'input arrived for a tool call the package never saw start',
           );
         }
         arriving.json.write(json);
@@ -965,7 +965,7 @@ final class _Conversation {
         _stop(
           FailureReason.askedAgainAfterTools,
           'the model called tools, and claude code went on without the '
-          'runner\'s permission',
+          'package\'s permission',
         );
       case Initialised() ||
           Acknowledged() ||
@@ -1099,7 +1099,7 @@ final class _CallArriving {
 
 /// A started `claude` and the folder it runs in.
 ///
-/// It declares the runner's MCP server and answers for it, from its start,
+/// It declares the package's MCP server and answers for it, from its start,
 /// so a waiting claude is ready before any run takes it.
 final class _Claude {
   _Claude(
@@ -1130,20 +1130,20 @@ final class _Claude {
           onDone: _stderrDone.complete,
         );
     // A write to a `claude` that has exited is its outcome to report, not a
-    // failure of the runner's.
+    // failure of the package's.
     unawaited(process.stdin.done.catchError((Object _) {}));
     unawaited(process.exitCode.then((_) => hasExited = true));
     initialized = control(_initializeRequest(setup.tools));
     unawaited(initialized.then(_noteManifest));
   }
 
-  /// The MCP protocol version whose handshake the runner's manifest holds.
+  /// The MCP protocol version whose handshake the package's manifest holds.
   /// A Claude Code asking another ignores the manifest and shakes hands
-  /// over MCP, which the runner answers as well.
+  /// over MCP, which the package answers as well.
   static const mcpProtocolVersion = '2025-11-25';
 
-  /// Declares the runner's MCP server and carries its handshake, so Claude
-  /// Code connects to it without asking the runner anything.
+  /// Declares the package's MCP server and carries its handshake, so Claude
+  /// Code connects to it without asking the package anything.
   static Map<String, Object?> _initializeRequest(List<OfferedTool> tools) => {
     'subtype': 'initialize',
     'sdkMcpServers': [toolServer],
@@ -1175,11 +1175,11 @@ final class _Claude {
       _ => 'nothing',
     };
     if (said != 'parked') {
-      log('claude code did not take the runner\'s MCP manifest ($said)');
+      log('claude code did not take the package\'s MCP manifest ($said)');
     }
   }
 
-  /// The body of Claude Code's answer to the runner's `initialize`, once it
+  /// The body of Claude Code's answer to the package's `initialize`, once it
   /// comes; null when it fails or `claude`'s output ends first.
   late final Future<Object?> initialized;
 
@@ -1200,7 +1200,7 @@ final class _Claude {
   /// once, after the first user message, so a kept claude keeps it.
   List<String>? initTools;
 
-  /// Whether Claude Code asked the runner to run a tool, for which it was
+  /// Whether Claude Code asked the package to run a tool, for which it was
   /// ended.
   var askedToRunTool = false;
 
@@ -1214,7 +1214,7 @@ final class _Claude {
   final _stderrDone = Completer<void>();
   final _stderr = StringBuffer();
 
-  /// The runner's control requests waiting for Claude Code's response, by
+  /// The package's control requests waiting for Claude Code's response, by
   /// id.
   final _pending = <String, Completer<Object?>>{};
   var _requests = 0;
@@ -1223,7 +1223,7 @@ final class _Claude {
   String get stderr => _stderr.toString();
 
   /// Answers the control requests that are Claude Code's dealings with the
-  /// runner's MCP server, and the responses to the runner's own; passes
+  /// package's MCP server, and the responses to the package's own; passes
   /// every other line on to the run, or keeps it for the next one.
   /// A permission request is never answered: that is what keeps an offered
   /// tool from running and the model from being asked again.
@@ -1261,13 +1261,13 @@ final class _Claude {
   void _answerMcp(String requestId, Object? message) {
     if (message case {'method': 'tools/call'}) {
       // Claude Code asks this only once its permission is granted, which
-      // the runner never grants. Any answer would be a tool result the
+      // the package never grants. Any answer would be a tool result the
       // model could read and go on from, so there is none: claude is ended.
       final name = switch (message) {
         {'params': {'name': final Object? name}} => name,
         _ => '?',
       };
-      log('ALARM: claude code asked the runner to run $name; it did not');
+      log('ALARM: claude code asked the package to run $name; it did not');
       askedToRunTool = true;
       kill();
       _onAskedToRun?.call();
@@ -1303,7 +1303,7 @@ final class _Claude {
   /// response's body; null when it fails or `claude`'s output ends first.
   Future<Object?> control(Map<String, Object?> request) {
     if (_stdoutDone.isCompleted) return Future.value();
-    final id = 'runner-${_requests++}';
+    final id = 'request-${_requests++}';
     final response = _pending[id] = Completer<Object?>();
     _send({'type': 'control_request', 'request_id': id, 'request': request});
     return response.future;
@@ -1347,11 +1347,11 @@ final class _Claude {
 
   void Function()? _onAskedToRun;
 
-  /// Whether the runner has closed its stdin, after which nothing is
+  /// Whether the package has closed its stdin, after which nothing is
   /// written.
   var _stdinClosed = false;
 
-  /// Writes [line] to its stdin, unless the runner closed it.
+  /// Writes [line] to its stdin, unless the package closed it.
   void write(String line) {
     if (!_stdinClosed) process.stdin.add(utf8.encode(line));
   }

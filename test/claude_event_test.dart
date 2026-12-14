@@ -1,10 +1,10 @@
-import 'package:claude_code_runner/src/claude_event.dart';
+import 'package:claude_code_as_model/src/claude_event.dart';
 import 'package:test/test.dart';
 
 import 'fake_claude.dart';
 
 void main() {
-  /// A line of a type the runner has no case for, the path that reads the
+  /// A line of a type the package has no case for, the path that reads the
   /// whole line, holding lists nested [lists] deep inside its object.
   String unknownLine(int lists) =>
       '{"type":"user","x":${'[' * lists}${']' * lists}}';

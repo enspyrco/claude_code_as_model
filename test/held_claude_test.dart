@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:checked_json/checked_json.dart';
-import 'package:claude_code_runner/claude_code_runner.dart';
+import 'package:claude_code_as_model/claude_code_as_model.dart';
 import 'package:test/test.dart';
 
 import 'fake_claude.dart';

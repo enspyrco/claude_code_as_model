@@ -1,4 +1,4 @@
-# claude_code_runner_probes
+# claude_code_as_model_probes
 
 These are the programs the experiments use to see what Claude Code does. The package is never published. Run each program from this folder with `dart run bin/<program>.dart`.
 

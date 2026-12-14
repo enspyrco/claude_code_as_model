@@ -1,4 +1,4 @@
-# claude_code_runner
+# claude_code_as_model
 
 Runs Claude Code (`claude -p`) as a model you call, not as an agent. Every
 one of Claude Code's own tools is switched off. The conversation you give
@@ -12,12 +12,12 @@ so a run is billed to the seat, not to an API key.
 ```dart
 import 'dart:io';
 
-import 'package:claude_code_runner/claude_code_runner.dart';
+import 'package:claude_code_as_model/claude_code_as_model.dart';
 
 Future<void> main() async {
   final version = await ClaudeCodeVersion.of('claude');
   if (version == null || !version.supported) {
-    throw StateError('no Claude Code this runner supports');
+    throw StateError('no Claude Code this package supports');
   }
 
   final ended = await runConversation(
@@ -55,12 +55,12 @@ Future<void> main() async {
 }
 ```
 
-The same program is `example/claude_code_runner_example.dart`, which the
+The same program is `example/claude_code_as_model_example.dart`, which the
 analyzer checks.
 
 ## How a conversation goes in
 
-Claude Code reads stream-json on stdin. The runner writes each planted
+Claude Code reads stream-json on stdin. The package writes each planted
 message as its own line, with `shouldQuery: false`, so Claude Code appends
 it without asking the model anything. It waits for Claude Code to
 acknowledge each user message before writing the next. Only the last
@@ -74,7 +74,7 @@ run fails, and the failure is marked as an alarm.
 
 ## What it takes away
 
-Claude Code is an agent with tools. The runner starts it with flags and an
+Claude Code is an agent with tools. The package starts it with flags and an
 environment that take everything away:
 
 - `--tools ""` (no built-in tools), `--restricted` and `--safe-mode`;
@@ -87,11 +87,11 @@ environment that take everything away:
   `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`.
 
 Then it checks that this held, on every run. Claude Code's init must list
-exactly the tools offered. Its MCP status must show only the runner's own
+exactly the tools offered. Its MCP status must show only the package's own
 server. A compaction fails the run. Tools you offer are served from an MCP
-server the runner answers itself, over Claude Code's own stdin and stdout.
-When the model calls one, Claude Code asks permission, and the runner never
-answers. The model's message ends, the runner returns the calls as
+server the package answers itself, over Claude Code's own stdin and stdout.
+When the model calls one, Claude Code asks permission, and the package never
+answers. The model's message ends, the package returns the calls as
 `ToolsProposed` and ends the process. Nothing ran.
 
 These walls were checked against Claude Code 2.1.311 and later;
@@ -99,12 +99,12 @@ These walls were checked against Claude Code 2.1.311 and later;
 check a version before a host runs it, run the tests tagged `claude` from
 this package with that version installed, or named by
 `CLAUDE_CODE_CONTRACT_CLAUDE`: `dart test -t claude`. They run it against a
-stand-in API, and read its binary for API error values the runner does not
+stand-in API, and read its binary for API error values the package does not
 know.
 
 ## What Claude Code adds regardless
 
-The runner adds no text of its own to anything the model reads. Claude
+The package adds no text of its own to anything the model reads. Claude
 Code adds some whatever you do, measured on 2.1.332:
 
 - to the system prompt, a billing-header line and "You are a Claude agent,
@@ -116,7 +116,7 @@ Code adds some whatever you do, measured on 2.1.332:
   tokens-left line off. `CLAUDE_CODE_OVERRIDE_DATE` does not change the
   date on 2.1.332.
 
-With the runner's flags, a one-line prompt costs 341 prompt tokens on
+With the package's flags, a one-line prompt costs 341 prompt tokens on
 Haiku 4.5, and 379 to 383 on Opus 5.5, Sonnet 5.5 and Fable 5.2. The
 context windows reported were 200k for Haiku 4.5 and 1M for the other
 three. On a seat, the prompt cache is written for an hour.
@@ -128,13 +128,13 @@ Claude Code writes the working folder's path into the first message, so
 model. Use one folder for every run: identical request beginnings are what
 the prompt cache matches, and a folder per run was measured to write about
 36k tokens to the cache and read none
-([experiment 28](https://github.com/enspyrco/claude_code_runner/tree/main/experiments/shared_working_directory_cache)).
+([experiment 28](https://github.com/enspyrco/claude_code_as_model/tree/main/experiments/shared_working_directory_cache)).
 With every tool off, nothing is ever written there.
 
 ## Keeping a claude running
 
 Claude Code takes a few seconds to start. `WaitingClaude.start` starts one
-ahead of time, a spare, which has already connected to the runner's MCP
+ahead of time, a spare, which has already connected to the package's MCP
 server while it waits. `run` it when the conversation arrives.
 
 `run(keepAfterAnswer: true)` leaves the process running after a whole
@@ -152,7 +152,7 @@ Two things to know before keeping any:
 - **A kept claude holds the seat's token in memory**, in its environment,
   for as long as it runs. Claude Code has no timeout of its own: one left
   waiting on a permission request was seen still waiting 53 hours later
-  ([experiment 40](https://github.com/enspyrco/claude_code_runner/tree/main/experiments/rate_limit_event_on_tool_steps_and_refusals)).
+  ([experiment 40](https://github.com/enspyrco/claude_code_as_model/tree/main/experiments/rate_limit_event_on_tool_steps_and_refusals)).
   End every one you don't run. The deadline you give `run` is the only
   thing that ends a run Claude Code never finishes.
 
@@ -161,13 +161,13 @@ Two things to know before keeping any:
 Claude Code reports a seat's rate limits in a `rate_limit_event`: whether
 the seat may be used, its five-hour and seven-day windows' utilisation, and
 when each resets. On a plain answer it comes before the result. On a tool
-step it comes on the line after the model's message ends, so the runner
+step it comes on the line after the model's message ends, so the package
 waits up to `rateLimitWait` (2 s) for it, and ends as soon as it arrives.
 A seat over its limit is `Refused`, with the window and its reset time.
 The order on a plain answer was measured in
-[experiment 39](https://github.com/enspyrco/claude_code_runner/tree/main/experiments/claude_code_additions_on_a_seat),
+[experiment 39](https://github.com/enspyrco/claude_code_as_model/tree/main/experiments/claude_code_additions_on_a_seat),
 and the order on a tool step and a refusal's events in
-[experiment 40](https://github.com/enspyrco/claude_code_runner/tree/main/experiments/rate_limit_event_on_tool_steps_and_refusals).
+[experiment 40](https://github.com/enspyrco/claude_code_as_model/tree/main/experiments/rate_limit_event_on_tool_steps_and_refusals).
 
 ## When the API fails
 
@@ -180,7 +180,7 @@ it prints a message of its own and an error, and the run is `ApiFailed`:
   `serverError`, a 403 as `authenticationFailed`.
 - `cause`: the specific cause, one of 41 that Claude Code's SDK schema lists,
   such as `maxOutputTokens` or `connectionFailed`. Null for a plain HTTP
-  error, and for a cause this version of the runner doesn't know.
+  error, and for a cause this version of the package doesn't know.
 - `status`: the HTTP status, when there was one.
 - `kind`: what sending the same conversation again can expect. `temporary`
   may work later; `setup` won't until something outside the conversation
@@ -190,5 +190,5 @@ it prints a message of its own and an error, and the run is `ApiFailed`:
 
 A deadline shorter than Claude Code's retries ends the run as `DeadlineHit`
 first. Every case was recorded in
-[experiment 44](https://github.com/enspyrco/claude_code_runner/tree/main/experiments/claude_code_api_error_lines),
-and the tests replay each recording through the runner.
+[experiment 44](https://github.com/enspyrco/claude_code_as_model/tree/main/experiments/claude_code_api_error_lines),
+and the tests replay each recording through the package.

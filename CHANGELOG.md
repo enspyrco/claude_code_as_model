@@ -1,6 +1,20 @@
 # Changelog
 
-## 0.4.0
+## 0.1.0
+
+The first release as `claude_code_as_model`. Until now the package was
+`claude_code_runner`, whose last release was 0.3.1; its history is below.
+The new name says what it is: Claude Code used as a model, with turns in
+and a reply or proposed tool calls out, not an agent being run.
+
+- Depend on `claude_code_as_model` and import
+  `package:claude_code_as_model/claude_code_as_model.dart`.
+- `ProcessRunner` is now `RunProcess`.
+- Failure reasons and log lines say "the package" where they said "the
+  runner". The ids of its control requests are `request-N`.
+
+The rest is what changed since `claude_code_runner` 0.3.1:
+
 
 - An API failure that Claude Code prints before the last message is
   written now fails the run as `FailureReason.askedBeforeEveryMessage`,
@@ -17,20 +31,23 @@
   `ClaudeCodeLauncher(flags:)`: every `claude` gets `--restricted` and
   `--safe-mode`, and a run ending in tool calls always waits
   `rateLimitWait` for the rate limits. `ClaudeCodeVersion.supported` says
-  whether a version is one the runner supports, 2.1.311 or later.
-- The runner's MCP server is declared in an `initialize` control request,
+  whether a version is one the package supports, 2.1.311 or later, and
+  `ClaudeCodeVersion.oldestSupported` is that version.
+- The package's MCP server is declared in an `initialize` control request,
   the first line `claude` is written, as the Agent SDK does, and no longer
   with `--mcp-config`. The request carries the server's handshake, so a
-  Claude Code that takes it (2.1.332) connects without asking the runner
+  Claude Code that takes it (2.1.332) connects without asking the package
   anything; one that doesn't (2.1.311) shakes hands over MCP as before,
-  which the runner still answers, and the runner logs that it did.
+  which the package still answers, and the package logs that it did.
   `FailureReason.toolsNeverListed` is replaced by
   `FailureReason.initializeUnanswered`.
 - A test tagged `claude` reads the installed Claude Code's binary for its
-  API error categories and causes, and names any the runner does not know.
+  API error categories and causes, and names any the package does not know.
   2.1.311 sends 30 of the 41 causes, 2.1.332 all 41.
 
-## 0.3.1
+# claude_code_runner
+
+## claude_code_runner 0.3.1
 
 - A reply that stops for `max_tokens` or a full context window ends the run
   there, as `Answered` with `stop: AnswerStop.cutOff` and the text the
@@ -42,7 +59,7 @@
   `max-tokens` recordings now end `Answered` with the cut text, where they
   ended `Answered` with only "done" and `ApiFailed(maxOutputTokens)`.
 
-## 0.3.0
+## claude_code_runner 0.3.0
 
 - A run whose API call fails in a way Claude Code's retries don't fix is
   the new `ApiFailed`, where 0.2.3 gave `Failed(claudeCodeError)` with only
@@ -64,7 +81,7 @@
 - `FailureReason.claudeCodeError` remains for an error result with no such
   message.
 
-## 0.2.3
+## claude_code_runner 0.2.3
 
 - `ClaudeCodeSetup.effort` starts `claude` with `--effort`: a
   `ClaudeCodeEffort` of the flag's five levels (`low`, `medium`, `high`,
@@ -76,7 +93,7 @@
   doesn't list, such as `ultra`, makes 2.1.112 refuse to start, so the type
   can't hold one.
 
-## 0.2.2
+## claude_code_runner 0.2.2
 
 - Follows Claude Code when the API overloads mid-reply (experiment 42). A
   message that ends with no `message_delta` was abandoned. If Claude Code
@@ -91,7 +108,7 @@
 - `FailureReason` has a new value, so a `switch` over every value needs a
   case for it.
 
-## 0.2.1
+## claude_code_runner 0.2.1
 
 - A seat over its limit is `Refused` from Claude Code's own message alone,
   whose `api_error` is `usage_limit_reached` and whose `api_error_params`
@@ -100,7 +117,7 @@
   longer a `Failed` run. When both come, the `rate_limit_event`'s limits are
   used, since only they say each window's use.
 
-## 0.2.0
+## claude_code_runner 0.2.0
 
 - Requires `checked_json` ^0.6.0. `JsonObject` appears in the public API
   (`OfferedTool.inputSchema`, a tool call's `input`), so callers move to
@@ -108,7 +125,7 @@
 - A tool call whose input names a key twice now stops with "a key named
   twice in one object", without repeating the key the model wrote.
 
-## 0.1.0
+## claude_code_runner 0.1.0
 
 - First release: the part of `is_claude_code_driver` that runs Claude Code,
   with its own types and no intersyntactic in it.

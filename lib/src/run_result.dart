@@ -108,11 +108,11 @@ enum FailureReason {
   heldClaudeExited('a held claude had exited before it was run'),
   claudeCodeExited('claude code exited'),
   stopped('the caller stopped the run'),
-  initializeUnanswered('claude code did not answer the runner\'s initialize'),
+  initializeUnanswered('claude code did not answer the package\'s initialize'),
   mcpStatusUnsaid('claude code did not say which MCP tools it offers'),
-  mcpServerNotConnected('the runner\'s MCP server did not connect in time'),
+  mcpServerNotConnected('the package\'s MCP server did not connect in time'),
   otherMcpTools('claude code offers MCP tools other than those asked for'),
-  otherMcpServers('claude code offers MCP servers other than the runner\'s'),
+  otherMcpServers('claude code offers MCP servers other than the package\'s'),
   otherToolsOffered('claude code offered tools other than those asked for'),
   otherToolsOfferedAfterAsking(
     'claude code offered tools other than those asked for, after the '
@@ -133,14 +133,14 @@ enum FailureReason {
   toolNotOffered('the model called a tool that was not offered'),
   repeatedToolCall('a second tool call started in the same block'),
   askedToRunTool(
-    'claude code asked the runner to run a tool, which it is never allowed',
+    'claude code asked the package to run a tool, which it is never allowed',
     isAlarm: true,
   ),
   inputForUnseenCall('input arrived for a tool call never seen to start'),
   toolsWithoutToolUse('the model called tools but stopped for another reason'),
   replyRepairedAfterOverload(
     'the API overloaded mid-reply, and claude code repaired the reply in a '
-    'way the runner does not follow',
+    'way the package does not follow',
   ),
   unreadableCallId('the model called a tool with an unreadable id'),
   unreadableInput('the model called a tool with unreadable input'),

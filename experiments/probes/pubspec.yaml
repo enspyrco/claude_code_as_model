@@ -1,5 +1,5 @@
-name: claude_code_runner_probes
-description: Programs that probe how Claude Code behaves, for claude_code_runner's experiments.
+name: claude_code_as_model_probes
+description: Programs that probe how Claude Code behaves, for claude_code_as_model's experiments.
 publish_to: none
 
 environment:
@@ -10,5 +10,5 @@ dev_dependencies:
 
 dependencies:
   checked_json: ^0.6.0
-  claude_code_runner:
+  claude_code_as_model:
     path: ../..

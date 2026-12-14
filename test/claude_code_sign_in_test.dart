@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:claude_code_runner/claude_code_runner.dart';
+import 'package:claude_code_as_model/claude_code_as_model.dart';
 import 'package:test/test.dart';
 
 final secret = 'sk-ant-oat01-${'x' * 95}';
