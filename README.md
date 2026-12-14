@@ -129,8 +129,8 @@ With every tool off, nothing is ever written there.
 ## Keeping a claude running
 
 Claude Code takes a few seconds to start. `WaitingClaude.start` starts one
-ahead of time, a spare, which already answers its MCP server while it
-waits. `run` it when the conversation arrives.
+ahead of time, a spare, which has already connected to the runner's MCP
+server while it waits. `run` it when the conversation arrives.
 
 `run(keepAfterAnswer: true)` leaves the process running after a whole
 answer, as `Answered.kept`. That `AnsweredClaude` takes the person's next

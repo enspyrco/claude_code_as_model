@@ -207,10 +207,12 @@ final class FakeClaude {
 
   Future<void> delete() => dir.delete(recursive: true);
 
-  /// The shell both stand-ins begin with: like Claude Code, it asks the
-  /// runner's MCP server for its tools at once, and defines `control`,
-  /// which answers a line of stdin that is not the message the model
-  /// answers and says whether it did: `mcp_status` with [mcpTools], an
+  /// The shell both stand-ins begin with. It defines `control`, which
+  /// answers a line of stdin that is not the message the model answers and
+  /// says whether it did: `initialize` as a Claude Code that took the
+  /// runner's MCP manifest, or, when not [takesManifest], as one that did
+  /// not and then asks the runner's server for its tools over MCP;
+  /// `mcp_status` with [mcpTools], an
   /// appended user message with init (listing [initTools]) the first time
   /// and an acknowledgement ([onAppend] in its place when given, as a
   /// Claude Code that asked the model anyway), and anything else of the
@@ -219,15 +221,20 @@ final class FakeClaude {
     List<String> mcpTools,
     List<String> initTools, {
     List<String>? onAppend,
+    bool takesManifest = true,
   }) {
     final status = jsonEncode([
       for (final name in mcpTools) {'name': name},
     ]);
     return '''
-printf '%s\\n' '{"type":"control_request","request_id":"fake-1","request":{"subtype":"mcp_message","server_name":"tools","message":{"method":"tools/list","jsonrpc":"2.0","id":1}}}'
 inited=
 control() {
   case "\$1" in
+    *'"subtype":"initialize"'*)
+      id=\$(printf '%s' "\$1" | sed 's/.*"request_id":"\\([^"]*\\)".*/\\1/')
+      printf '%s%s%s\\n' '{"type":"control_response","response":{"subtype":"success","request_id":"' "\$id" '","response":{"sdk_mcp_manifests_parked":{"tools":"${takesManifest ? 'parked' : 'not_honoured'}"}}}}'
+      ${takesManifest ? '' : '''printf '%s\\n' '{"type":"control_request","request_id":"fake-1","request":{"subtype":"mcp_message","server_name":"tools","message":{"method":"tools/list","jsonrpc":"2.0","id":1}}}\''''}
+      return 0;;
     *'"subtype":"mcp_status"'*)
       id=\$(printf '%s' "\$1" | sed 's/.*"request_id":"\\([^"]*\\)".*/\\1/')
       printf '%s%s%s\\n' '{"type":"control_response","response":{"subtype":"success","request_id":"' "\$id" '","response":{"mcpServers":[{"name":"tools","status":"connected","tools":$status}]}}}'
@@ -253,7 +260,8 @@ control() {
   /// their bare names; [initTools] are the tools its init lists for an
   /// appended message, the offered ones by default. [onAppend] is printed
   /// for an appended message in place of its acknowledgement. [pause] is
-  /// slept after each of [lines], as a model that writes slowly.
+  /// slept after each of [lines], as a model that writes slowly. When not
+  /// [takesManifest], it connects the runner's server over MCP.
   String script(
     List<String> lines, {
     int exit = 0,
@@ -262,6 +270,7 @@ control() {
     List<String> mcpTools = const [],
     List<String>? initTools,
     List<String>? onAppend,
+    bool takesManifest = true,
   }) {
     final out = File('${dir.path}/out.jsonl')
       ..writeAsStringSync(lines.map((l) => '$l\n').join());
@@ -281,7 +290,7 @@ for a in "\$@"; do
   fi
   prev="\$a"
 done
-${_prelude(mcpTools, initTools ?? [for (final t in mcpTools) 'mcp__tools__$t'], onAppend: onAppend)}
+${_prelude(mcpTools, initTools ?? [for (final t in mcpTools) 'mcp__tools__$t'], onAppend: onAppend, takesManifest: takesManifest)}
 while IFS= read -r line; do
   printf '%s\\n' "\$line" >> $r/stdin
   control "\$line" && continue

@@ -1,9 +1,10 @@
 // node ask.mjs <claude> <work folder> <scratch folder>: asks the Agent SDK
 // the question ask_through_runner asks the runner, with the same system
 // prompt, model and read_note tool, starting <claude> (the recording one).
-// Everything else is the SDK's default. No built-in tools, so the two
-// offer the model the same thing; every tool use is allowed. Prints each
-// message the SDK yields.
+// Everything else is the SDK's default, except what SDK_EXTRA_ENV (JSON,
+// added to the environment) and SDK_EXTRA_ARGS (JSON, extraArgs) change.
+// No built-in tools, so the two offer the model the same thing; every tool
+// use is allowed. Prints each message the SDK yields.
 import { createSdkMcpServer, query, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 
@@ -25,7 +26,9 @@ for await (const message of query({
       PATH: process.env.PATH,
       HOME: `${scratch}/home`,
       CLAUDE_CONFIG_DIR: `${scratch}/config`,
+      ...JSON.parse(process.env.SDK_EXTRA_ENV ?? '{}'),
     },
+    extraArgs: JSON.parse(process.env.SDK_EXTRA_ARGS ?? '{}'),
     model: 'claude-haiku-5-5',
     systemPrompt: 'You are an agent. Use the tools. Never guess.',
     tools: [],

@@ -295,7 +295,8 @@ const everyPrefix = 'every:';
 const oncePrefix = 'once:';
 
 /// A way the API fails, given to every request: an HTTP status with the
-/// API's error body, or, for [overloadedInStream] and [maxTokens], a stream.
+/// API's error body, or, for [overloadedInStream], [maxTokens] and
+/// [contextWindow], a stream.
 enum EveryRequestFailure {
   overloaded('overloaded', 529, 'overloaded_error', 'Overloaded'),
   overloadedInStream(
@@ -348,7 +349,10 @@ enum EveryRequestFailure {
     'invalid_request_error',
     'Your credit balance is too low to access the Anthropic API.',
   ),
-  maxTokens('max-tokens', 200, '', '');
+  maxTokens('max-tokens', 200, '', ''),
+
+  /// A reply cut because the context window filled up.
+  contextWindow('context-window', 200, '', '');
 
   const EveryRequestFailure(this.word, this.status, this.type, this.message);
 
@@ -370,7 +374,9 @@ enum EveryRequestFailure {
       'type': 'error',
       'error': {'type': type, 'message': message},
     };
-    if (this == overloadedInStream || this == maxTokens) {
+    if (this == overloadedInStream ||
+        this == maxTokens ||
+        this == contextWindow) {
       res.headers.contentType = ContentType('text', 'event-stream');
       void event(String type, Map<String, Object?> data) => res.write(
         'event: $type\ndata: ${jsonEncode({'type': type, ...data})}\n\n',
@@ -400,7 +406,12 @@ enum EveryRequestFailure {
       });
       event('content_block_stop', {'index': 0});
       event('message_delta', {
-        'delta': {'stop_reason': 'max_tokens', 'stop_sequence': null},
+        'delta': {
+          'stop_reason': this == contextWindow
+              ? 'model_context_window_exceeded'
+              : 'max_tokens',
+          'stop_sequence': null,
+        },
         'usage': {'output_tokens': 64000},
       });
       event('message_stop', <String, Object?>{});

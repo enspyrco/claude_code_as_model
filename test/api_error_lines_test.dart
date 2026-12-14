@@ -73,10 +73,16 @@ void main() {
         'billing': (ApiErrorCategory.billingError, null, 400, .setup),
       };
 
-  // Claude Code continues a reply cut by max_tokens with a message of its
-  // own; the runner ends the run at the cut, so neither the continuation
-  // nor the error after the last one is reached.
-  for (final name in ['once-max-tokens', 'max-tokens']) {
+  // Claude Code continues a reply cut by max_tokens or by a full context
+  // window with a message of its own; the runner ends the run at the cut,
+  // so neither the continuation nor the error after the last one is
+  // reached.
+  for (final name in [
+    'once-max-tokens',
+    'max-tokens',
+    'once-context-window',
+    'context-window',
+  ]) {
     test('$name ends Answered at the cut, with only the text given', () async {
       final (ended, reported) = await fake.ask(
         fake.script([init([]), ...recorded(name)]),

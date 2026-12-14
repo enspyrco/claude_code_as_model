@@ -10,7 +10,7 @@ The runner is a Dart client for the same stdin/stdout protocol the SDK speaks, w
 
 `run.sh <sdk|runner>` starts a fresh stand-in API whose first reply that offers tools calls `mcp__tools__read_note` twice and whose later replies say "done". A request offering no tools, such as a session title, is answered "done" and not counted. Then:
 
-- `sdk`: [`sdk/ask.mjs`](sdk/ask.mjs) calls `query()` with the system prompt, model, a `read_note` tool on an SDK MCP server named `tools`, no built-in tools (`tools: []`), a `canUseTool` that allows everything, and an environment of only `PATH`, `HOME` and `CLAUDE_CONFIG_DIR`. Everything else is the SDK's default.
+- `sdk`: [`sdk/ask.mjs`](sdk/ask.mjs) calls `query()` with the system prompt, model, a `read_note` tool on an SDK MCP server named `tools`, no built-in tools (`tools: []`), a `canUseTool` that allows everything, and an environment of only `PATH`, `HOME` and `CLAUDE_CONFIG_DIR`. Everything else is the SDK's default. `SDK_EXTRA_ENV` (a JSON object) adds to that environment and `SDK_EXTRA_ARGS` passes `extraArgs`, for reruns that change one thing.
 - `runner`: [`../probes/bin/ask_through_runner.dart`](../probes/bin/ask_through_runner.dart) asks runner 0.3.1 the same question with the same system prompt, model and tool, and `ClaudeCodeFlags.everyFlag`.
 
 The SDK script is JavaScript because the SDK is; everything else is Dart. `sdk/node_modules` is not committed: `run.sh sdk` installs the pinned version.
@@ -34,14 +34,29 @@ The SDK script is JavaScript because the SDK is; everything else is Dart. `sdk/n
 
 **5. Requests the SDK's defaults add.** A `GET /api/hello`; a session-title request that sends the question to the model on the side, under its own system prompt, with a JSON schema output; and a `DeferredToolPlaceholder` tool in every main request, with the betas `inline-tools-2026-09-15` and `advisor-tool-2026-03-01`. The runner's `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` and `ENABLE_TOOL_SEARCH=false` take these away; this is the first recording of what they take away under the SDK.
 
-**6. The main request is otherwise the same:** model, `max_tokens`, adaptive thinking, effort `medium`, context management, the Agent SDK system prompt block and the caller's, cached alike, the same environment message. The billing header's entrypoint is `sdk-ts` for the SDK and `sdk-cli` for the runner. One difference with no known cause: the runner's request ends its environment message with `<total_tokens>15000000 tokens left</total_tokens>`; the SDK's has no such line.
+**6. The main request is otherwise the same:** model, `max_tokens`, adaptive thinking, effort `medium`, context management, the Agent SDK system prompt block and the caller's, cached alike, the same environment message. The billing header's entrypoint is `sdk-ts` for the SDK and `sdk-cli` for the runner. The runner's request ends its environment message with `<total_tokens>15000000 tokens left</total_tokens>`; the SDK's has no such line (finding 8).
+
+**8. The tokens-left line is a feature flag** (experiment 48). Unless nonessential traffic is off, Claude Code fetches Anthropic's feature flags from Anthropic's own servers, even with the API pointed at the stand-in. Signed out, `tengu_lapis_anchor` comes back `"off"`, and the line goes. With the flags out of reach, Claude Code uses its built-in default: on, counting down from 15,000,000, for a model that supports it. Rerunning the SDK side with one change at a time:
+
+| `SDK_EXTRA_ENV` | requests | with the line |
+|---|---|---|
+| none | 4 | 0 |
+| `ENABLE_TOOL_SEARCH=false` | 4 | 0 |
+| `CLAUDE_CODE_ENTRYPOINT=sdk-cli` | 4 | 0 |
+| `CLAUDE_CODE_SDK_READS_SESSION_STATE=0` | 4 | 0 |
+| `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` | 2 | 2 |
+| `CLAUDE_CODE_TOTAL_TOKENS_REMINDER=padded-countdown` | 4 | 2 |
+
+The four-request runs include `/api/hello` and the session title, which carry no line. So the SDK side of this recording is not sealed off from the network: its defaults reach Anthropic for flags.
 
 **7. What `claude` prints back.** Under the SDK: `session_state_changed` lines marked `sdk_host_only` (from `CLAUDE_CODE_SDK_READS_SESSION_STATE`), whole `assistant` and `user` messages, and no stream events (the script didn't ask for partial messages). Under the runner: stream events, `ui_invalidate` and `status`.
 
 ## Unchecked
 
-- Why the tokens-left line is missing under the SDK: the entrypoint, tool search, or the session-state switch.
-- Whether the runner could start `claude` with an `initialize` request carrying its tool list, as the SDK does, in place of answering the MCP handshake and asking `mcp_status`.
 - Planting, the runner's own territory: the SDK never writes `shouldQuery`, so there is nothing to compare.
 - The stand-in's tool calls give `file_path`, not the schema's `name`, so the SDK's tool rejected both inputs. It changes nothing above.
 - Other versions. The point is to rerun this on each one.
+
+## Scrub
+
+`device_id` values in the `api.jsonl` files are `<device>`. The recorder itself blanks secret-looking variables and `PATH`. Temporary folders are left as they are: they name no person.

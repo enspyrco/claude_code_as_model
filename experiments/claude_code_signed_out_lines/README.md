@@ -32,3 +32,7 @@ Both runs give claude an empty home and config folder and no credential: no `ANT
 - The other failures the schema says are raised before a request is sent (`gateway_signin_required`, `gateway_session_expired`, `stored_login_refused`, `oauth_refresh_store_refused`). Each likely needs the same question to be asked, but none was run.
 - A signed-in claude whose credential is refused while messages are appended. A `shouldQuery: false` line sends no request, so there is nothing to refuse.
 - Other Claude Code versions.
+
+## Scrub
+
+In `plain.out.jsonl`, the temporary folder is `<tmp>/`, and its form as a project folder name is `-tmp-nologin`. No line carries an account id, an email or a token.

@@ -108,7 +108,7 @@ enum FailureReason {
   heldClaudeExited('a held claude had exited before it was run'),
   claudeCodeExited('claude code exited'),
   stopped('the caller stopped the run'),
-  toolsNeverListed('claude code exited before it asked for the tools'),
+  initializeUnanswered('claude code did not answer the runner\'s initialize'),
   mcpStatusUnsaid('claude code did not say which MCP tools it offers'),
   mcpServerNotConnected('the runner\'s MCP server did not connect in time'),
   otherMcpTools('claude code offers MCP tools other than those asked for'),

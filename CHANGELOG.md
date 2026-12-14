@@ -18,6 +18,14 @@
   `--safe-mode`, and a run ending in tool calls always waits
   `rateLimitWait` for the rate limits. `ClaudeCodeVersion.supported` says
   whether a version is one the runner supports, 2.1.311 or later.
+- The runner's MCP server is declared in an `initialize` control request,
+  the first line `claude` is written, as the Agent SDK does, and no longer
+  with `--mcp-config`. The request carries the server's handshake, so a
+  Claude Code that takes it (2.1.332) connects without asking the runner
+  anything; one that doesn't (2.1.311) shakes hands over MCP as before,
+  which the runner still answers, and the runner logs that it did.
+  `FailureReason.toolsNeverListed` is replaced by
+  `FailureReason.initializeUnanswered`.
 
 ## 0.3.1
 

@@ -537,7 +537,8 @@ An experiment whose code or raw output survived has a folder here. The folder ho
   - With default retries, a 529 surfaces after 11 requests and 173 s; the backoff is capped at about 35 s.
   - A reply cut by `max_tokens` is continued with a synthetic "Output token limit hit. Resume directly…" message, up to three times. When the continuation finishes, Claude Code's `result` holds only the continuation, and the cut text is lost.
   - Runner 0.2.3 gives every failure `claudeCodeError`. A finished `max_tokens` continuation is `Answered` with the second part only, while `onText` got both parts and no retraction.
-- **Runner:** `ApiFailed` (0.3.0), with Claude Code's category, cause and status, and a `kind`. https://github.com/enspyrco/claude_code_runner/pull/12. A `max_tokens` cut ends the run as `Answered` with `AnswerStop.cutOff` (0.3.1). https://github.com/enspyrco/claude_code_runner/pull/13.
+  - 13 Dec: a reply cut by `model_context_window_exceeded` is continued the same way, with the same "Output token limit hit" message and three continuations; the final error says the context window is full, but its `api_error` is still `max_output_tokens`.
+- **Runner:** `ApiFailed` (0.3.0), with Claude Code's category, cause and status, and a `kind`. https://github.com/enspyrco/claude_code_runner/pull/12. A `max_tokens` or context-window cut ends the run as `Answered` with `AnswerStop.cutOff` (0.3.1). https://github.com/enspyrco/claude_code_runner/pull/13.
 - **Unchecked:** the real API's bodies, connection failures, `api_error_code`, other versions.
 - **Raw.**
 
@@ -563,8 +564,33 @@ An experiment whose code or raw output survived has a folder here. The folder ho
   - Its defaults add `/api/hello`, a session-title request that sends the question to the model, and `DeferredToolPlaceholder`; the runner's environment takes all three away.
   - The main request is otherwise the same, except the billing entrypoint (`sdk-ts` against `sdk-cli`) and the tokens-left line, which only the runner's request has.
 - **Runner:** nothing yet. Starting with an `initialize` request carrying the tool list could replace the MCP handshake and the `mcp_status` polling.
-- **Unchecked:** why the SDK's request lacks the tokens-left line; other versions.
+- **Unchecked:** why the SDK's request lacks the tokens-left line (answered by experiment 48); other versions.
 - **Raw.**
+
+### 48. sdk_reference_recording, the tokens-left line
+- **14 Dec. Experiment 47's SDK side rerun seven times, each changing one thing through `SDK_EXTRA_ENV` or `SDK_EXTRA_ARGS`, on 2.1.332 and SDK 0.3.346. [Folder](sdk_reference_recording/).**
+- **Question:** why does the runner's main request end with `<total_tokens>15000000 tokens left</total_tokens>` and the SDK's not?
+- **Result:**
+  - Nonessential traffic. With `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` the SDK's requests carry the line; without it they don't. `ENABLE_TOOL_SEARCH=false`, `CLAUDE_CODE_ENTRYPOINT=sdk-cli` and `CLAUDE_CODE_SDK_READS_SESSION_STATE=0` each change nothing. `CLAUDE_CODE_TOTAL_TOKENS_REMINDER=padded-countdown` brings the line back.
+  - The line is the `totalTokensReminder` setting. Claude Code takes it from `CLAUDE_CODE_TOTAL_TOKENS_REMINDER`, then settings, then the feature flag `tengu_lapis_anchor`. With no flag it falls back to `padded-countdown` for a model with the `total_tokens_reminder` capability, counting down from 15,000,000.
+  - Allowing nonessential traffic lets Claude Code fetch Anthropic's feature flags from Anthropic's own servers, even with the API pointed at the stand-in. With no sign-in, `tengu_lapis_anchor` came back `"off"`. A signed-in account's cached flags on this machine say `"padded-countdown"`, with budget 15,000,000.
+  - So the runner, which turns nonessential traffic off, gets Claude Code's built-in default. That is the line a signed-in account gets today, and no flag change can reach it.
+- **Runner:** the `tokensLeftLine` doc now says the flags can't reach it. No code change.
+- **Unchecked:** what the flag gives other accounts or plans; whether `CLAUDE_CODE_OAUTH_TOKEN` with nonessential traffic allowed fetches the signed-in value.
+- **Raw:** not kept. `run.sh sdk` with `SDK_EXTRA_ENV` reproduces each run; the counts are in the folder's README.
+
+### 49. Declaring the runner's MCP server in `initialize`
+- **14 Dec. Claude Code 2.1.332 and 2.1.311, started with the runner's flags but no `--mcp-config`, and given an `initialize` control request carrying `sdkMcpServers` and `sdkMcpServerManifests` as experiment 47's SDK does; then the contract test, and `run.sh runner` three times each before and after.**
+- **Question:** can the runner declare its server the SDK's way, and skip the MCP handshake and the `mcp_status` polling?
+- **Result:**
+  - 2.1.332 answers `initialize` with `sdk_mcp_manifests_parked: {"tools": "parked"}`, and `mcp_status` straight after shows the server `connected` with its tools. Claude Code sends the runner no `mcp_message` before the first turn; it used to send three.
+  - Keeping `--mcp-config` beside the manifest breaks it: `mcp_status` is then empty while Claude Code shakes hands over MCP.
+  - 2.1.311 has no manifest field. It ignores it and shakes hands over MCP, which the runner still answers. The contract test passes 7/7 on both.
+  - Claude Code's schema says a host must keep answering `mcp_message` as if the manifest were absent, and that `sdk_mcp_manifests_parked` reports what became of each entry.
+  - Not faster: the first user line was written at 181, 213 and 191 ms before, 186, 191 and 191 ms after. Claude Code's own start dominates and the handshake was already hidden inside it. The gain is fewer moving parts, not time.
+- **Runner:** 0.4.0 declares its server in `initialize` and drops `--mcp-config`. `toolsNeverListed` becomes `initializeUnanswered`.
+- **Unchecked:** versions between 2.1.311 and 2.1.332, to find where the manifest arrived; passing the system prompt in `initialize` too, as the SDK does, in place of the file.
+- **Raw:** not kept. 2.1.311 came from npm's `@anthropic-ai/claude-code-darwin-arm64`.
 
 ## Never run
 
