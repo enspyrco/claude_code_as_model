@@ -115,16 +115,17 @@ final class ClaudeCodeLauncher {
 
   static void _silent(String _) {}
 
-  /// Every flag but the MCP server's is there to take something away.
+  /// Every flag is there to take something away. The runner's own MCP
+  /// server is declared in its `initialize` request, not here.
   /// `--tools ""` offers the model no built-in tool; `--restricted` removes
   /// the tools that run code or reach the web even if a later Claude Code
   /// reads `--tools ""` differently; `--safe-mode` stops hooks, skills,
   /// plugins and MCP servers the user's settings would load, which
-  /// `--setting-sources ""` alone does not, and leaves the SDK server here,
-  /// which the runner itself answers. `--permission-prompt-tool stdio` has
-  /// Claude Code ask the runner before any offered tool runs, which the
-  /// runner never answers. Never `--bare`: it reads only `ANTHROPIC_API_KEY`, never
-  /// the seat.
+  /// `--setting-sources ""` alone does not, and leaves the SDK server the
+  /// runner declares and answers itself. `--permission-prompt-tool stdio`
+  /// has Claude Code ask the runner before any offered tool runs, which the
+  /// runner never answers. Never `--bare`: it reads only
+  /// `ANTHROPIC_API_KEY`, never the seat.
   ///
   /// The messages go in as stream-json: a text prompt is abandoned when
   /// stdin stays empty for 3 s, which a waiting claude's does.
@@ -139,12 +140,6 @@ final class ClaudeCodeLauncher {
     '--restricted',
     '--safe-mode',
     '--strict-mcp-config',
-    '--mcp-config',
-    jsonEncode({
-      'mcpServers': {
-        toolServer: {'type': 'sdk', 'name': toolServer},
-      },
-    }),
     '--permission-prompt-tool',
     'stdio',
     '--setting-sources',
@@ -350,8 +345,8 @@ sealed class HeldClaude {
   }
 }
 
-/// A `claude` started and given nothing yet. It answers its MCP server
-/// from the moment it starts, so it is ready before a run takes it.
+/// A `claude` started and given nothing yet. It is given its MCP server
+/// the moment it starts, so it is ready before a run takes it.
 final class WaitingClaude extends HeldClaude {
   WaitingClaude._(super.claude) : super._();
 
@@ -677,17 +672,16 @@ final class _Conversation {
   /// exactly the offered ones from the runner's one server, or no model
   /// turn runs. Null when they are.
   Future<RunResult?> _checkMcp() async {
-    // Claude Code lists the runner's server only once it has connected to
-    // it, which ends with its asking the server for its tools.
-    if (!await claude.toolsListed) {
+    if (await claude.initialized == null) {
       return const Failed(
-        reason: FailureReason.toolsNeverListed,
-        why: 'claude code exited before it asked the runner for its tools',
+        reason: FailureReason.initializeUnanswered,
+        why: 'claude code did not answer the runner\'s initialize',
         asked: false,
       );
     }
-    // It registers the server only once the answer to that has reached it,
-    // so the server may be missing or pending for a moment after.
+    // With the manifest taken, the server is connected by now. Without it,
+    // Claude Code connects over MCP after answering, so the server may be
+    // missing or pending for a moment.
     final settling = Stopwatch()..start();
     while (true) {
       final status = await claude.control({'subtype': 'mcp_status'});
@@ -1105,8 +1099,8 @@ final class _CallArriving {
 
 /// A started `claude` and the folder it runs in.
 ///
-/// It answers the runner's MCP server itself, from its start, so a
-/// waiting claude is ready before any run takes it.
+/// It declares the runner's MCP server and answers for it, from its start,
+/// so a waiting claude is ready before any run takes it.
 final class _Claude {
   _Claude(
     this.process,
@@ -1139,7 +1133,55 @@ final class _Claude {
     // failure of the runner's.
     unawaited(process.stdin.done.catchError((Object _) {}));
     unawaited(process.exitCode.then((_) => hasExited = true));
+    initialized = control(_initializeRequest(setup.tools));
+    unawaited(initialized.then(_noteManifest));
   }
+
+  /// The MCP protocol version whose handshake the runner's manifest holds.
+  /// A Claude Code asking another ignores the manifest and shakes hands
+  /// over MCP, which the runner answers as well.
+  static const mcpProtocolVersion = '2025-11-25';
+
+  /// Declares the runner's MCP server and carries its handshake, so Claude
+  /// Code connects to it without asking the runner anything.
+  static Map<String, Object?> _initializeRequest(List<OfferedTool> tools) => {
+    'subtype': 'initialize',
+    'sdkMcpServers': [toolServer],
+    'sdkMcpServerManifests': {
+      toolServer: {
+        'initializeResult': _serverInitialize(mcpProtocolVersion),
+        'toolsListResult': _toolsList(tools),
+      },
+    },
+  };
+
+  static Map<String, Object?> _serverInitialize(String protocolVersion) => {
+    'protocolVersion': protocolVersion,
+    'capabilities': {'tools': <String, Object?>{}},
+    'serverInfo': {'name': toolServer, 'version': '1'},
+  };
+
+  static Map<String, Object?> _toolsList(List<OfferedTool> tools) => {
+    'tools': [for (final tool in tools) tool.toJson().asUncheckedMap()],
+  };
+
+  /// Logs when Claude Code did not take the manifest, so the server
+  /// connects the slower way, over MCP.
+  void _noteManifest(Object? response) {
+    // No answer at all fails the run, which says so itself.
+    if (response == null) return;
+    final said = switch (response) {
+      {'sdk_mcp_manifests_parked': {toolServer: final Object? value}} => value,
+      _ => 'nothing',
+    };
+    if (said != 'parked') {
+      log('claude code did not take the runner\'s MCP manifest ($said)');
+    }
+  }
+
+  /// The body of Claude Code's answer to the runner's `initialize`, once it
+  /// comes; null when it fails or `claude`'s output ends first.
+  late final Future<Object?> initialized;
 
   final Process process;
   final Directory scratch;
@@ -1171,11 +1213,6 @@ final class _Claude {
   final _stdoutDone = Completer<void>();
   final _stderrDone = Completer<void>();
   final _stderr = StringBuffer();
-
-  /// Whether Claude Code asked the runner's server for its tools before its
-  /// output ended.
-  Future<bool> get toolsListed => _listed.future;
-  final _listed = Completer<bool>();
 
   /// The runner's control requests waiting for Claude Code's response, by
   /// id.
@@ -1236,21 +1273,11 @@ final class _Claude {
       _onAskedToRun?.call();
       return;
     }
+    // Asked only by a Claude Code that did not take the manifest.
     final result = switch (message) {
       {'method': 'initialize', 'params': {'protocolVersion': final String v}} =>
-        {
-          'protocolVersion': v,
-          'capabilities': {'tools': <String, Object?>{}},
-          'serverInfo': {'name': toolServer, 'version': '1'},
-        },
-      {'method': 'tools/list'} => () {
-        if (!_listed.isCompleted) _listed.complete(true);
-        return {
-          'tools': [
-            for (final tool in setup.tools) tool.toJson().asUncheckedMap(),
-          ],
-        };
-      }(),
+        _serverInitialize(v),
+      {'method': 'tools/list'} => _toolsList(setup.tools),
       _ => <String, Object?>{},
     };
     _send({
@@ -1286,7 +1313,6 @@ final class _Claude {
 
   void _stdoutEnded() {
     _stdoutDone.complete();
-    if (!_listed.isCompleted) _listed.complete(false);
     for (final waiting in _pending.values) {
       waiting.complete();
     }

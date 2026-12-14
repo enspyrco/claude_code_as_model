@@ -169,18 +169,21 @@ void main() {
       question: UserMessage.text('c'),
     );
     // The fake acknowledges each appended message as it reads it; the
-    // runner's MCP check comes first.
+    // runner's initialize and MCP check come first.
     expect(
       [
         for (final m in fake.read)
           switch (m) {
-            {'type': 'control_request'} => 'status',
-            {'type': 'control_response'} => 'tools',
+            {
+              'type': 'control_request',
+              'request': {'subtype': final String s},
+            } =>
+              s,
             {'type': final String type} => type,
             _ => '?',
           },
       ],
-      ['tools', 'status', 'user', 'assistant', 'user'],
+      ['initialize', 'mcp_status', 'user', 'assistant', 'user'],
     );
   });
 
@@ -256,7 +259,9 @@ void main() {
     );
   });
 
-  test('offers the caller\'s tools through the runner\'s MCP server', () async {
+  test('declares the runner\'s MCP server, with the caller\'s tools, in its '
+      'first line', () async {
+    final log = <String>[];
     await fake.ask(
       fake.script(
         [
@@ -266,7 +271,55 @@ void main() {
         mcpTools: ['fetch_page'],
       ),
       tools: [fetch],
+      log: log,
     );
+    expect(fake.read.first, {
+      'type': 'control_request',
+      'request_id': 'runner-0',
+      'request': {
+        'subtype': 'initialize',
+        'sdkMcpServers': ['tools'],
+        'sdkMcpServerManifests': {
+          'tools': {
+            'initializeResult': {
+              'protocolVersion': '2025-11-25',
+              'capabilities': {'tools': <String, Object?>{}},
+              'serverInfo': {'name': 'tools', 'version': '1'},
+            },
+            'toolsListResult': {
+              'tools': [fetch.toJson().asUncheckedMap()],
+            },
+          },
+        },
+      },
+    });
+    expect(fake.read.where((m) => m['type'] == 'control_response'), isEmpty);
+    expect(log, isEmpty);
+    final args = fake.noted('args').split('\x00');
+    expect(args, isNot(contains('--mcp-config')));
+    expect(args, contains('--strict-mcp-config'));
+    expect(args[args.indexOf('--permission-prompt-tool') + 1], 'stdio');
+  });
+
+  test('answers the MCP handshake for a claude that did not take the '
+      'manifest, and logs it', () async {
+    final log = <String>[];
+    final (ended, _) = await fake.ask(
+      fake.script(
+        [
+          init(['mcp__tools__fetch_page']),
+          result('ok'),
+        ],
+        mcpTools: ['fetch_page'],
+        takesManifest: false,
+      ),
+      tools: [fetch],
+      log: log,
+    );
+    expect(answered(ended).text, 'ok');
+    expect(log, [
+      'claude code did not take the runner\'s MCP manifest (not_honoured)',
+    ]);
     final answer = fake.read.firstWhere((m) => m['type'] == 'control_response');
     expect(answer['response'], {
       'subtype': 'success',
@@ -281,12 +334,6 @@ void main() {
         },
       },
     });
-    final args = fake.noted('args').split('\x00');
-    expect(
-      args[args.indexOf('--mcp-config') + 1],
-      '{"mcpServers":{"tools":{"type":"sdk","name":"tools"}}}',
-    );
-    expect(args[args.indexOf('--permission-prompt-tool') + 1], 'stdio');
   });
 
   test('no tool name is longer than Claude Code can offer', () {
@@ -593,7 +640,7 @@ void main() {
     }
     expect(
       copied.first,
-      contains('"subtype":"mcp_message"'),
+      contains('"sdk_mcp_manifests_parked"'),
       reason: 'from its first line',
     );
   });
@@ -612,6 +659,34 @@ void main() {
     );
     expect(answered(ended).text, 'ok');
     expect(log, contains(contains('raw output to')));
+  });
+
+  test('a claude that refuses the runner\'s initialize is never written a '
+      'message', () async {
+    // Answers every control request with an error.
+    final claude = File('${fake.dir.path}/claude-refusing')
+      ..writeAsStringSync('''#!/bin/sh
+while IFS= read -r line; do
+  printf '%s\\n' "\$line" >> ${fake.notes.path}/stdin
+  id=\$(printf '%s' "\$line" | sed 's/.*"request_id":"\\([^"]*\\)".*/\\1/')
+  printf '%s%s%s\\n' '{"type":"control_response","response":{"subtype":"error","request_id":"' "\$id" '","error":"no"}}'
+done
+''');
+    Process.runSync('chmod', ['+x', claude.path]);
+    final ended = await runConversation(
+      setup(),
+      fake.launcher(claude.path),
+      planted: const [],
+      question: UserMessage.text('hi'),
+      deadline: const Duration(seconds: 10),
+    );
+    expect(
+      ended.result,
+      isA<Failed>()
+          .having((f) => f.reason, 'reason', FailureReason.initializeUnanswered)
+          .having((f) => f.asked, 'asked', isFalse),
+    );
+    expect([for (final m in fake.read) m['type']], ['control_request']);
   });
 
   test('one conversation that does not start fails before asking', () async {

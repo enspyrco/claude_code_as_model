@@ -579,6 +579,19 @@ An experiment whose code or raw output survived has a folder here. The folder ho
 - **Unchecked:** what the flag gives other accounts or plans; whether `CLAUDE_CODE_OAUTH_TOKEN` with nonessential traffic allowed fetches the signed-in value.
 - **Raw:** not kept. `run.sh sdk` with `SDK_EXTRA_ENV` reproduces each run; the counts are in the folder's README.
 
+### 49. Declaring the runner's MCP server in `initialize`
+- **14 Dec. Claude Code 2.1.332 and 2.1.311, started with the runner's flags but no `--mcp-config`, and given an `initialize` control request carrying `sdkMcpServers` and `sdkMcpServerManifests` as experiment 47's SDK does; then the contract test, and `run.sh runner` three times each before and after.**
+- **Question:** can the runner declare its server the SDK's way, and skip the MCP handshake and the `mcp_status` polling?
+- **Result:**
+  - 2.1.332 answers `initialize` with `sdk_mcp_manifests_parked: {"tools": "parked"}`, and `mcp_status` straight after shows the server `connected` with its tools. Claude Code sends the runner no `mcp_message` before the first turn; it used to send three.
+  - Keeping `--mcp-config` beside the manifest breaks it: `mcp_status` is then empty while Claude Code shakes hands over MCP.
+  - 2.1.311 has no manifest field. It ignores it and shakes hands over MCP, which the runner still answers. The contract test passes 7/7 on both.
+  - Claude Code's schema says a host must keep answering `mcp_message` as if the manifest were absent, and that `sdk_mcp_manifests_parked` reports what became of each entry.
+  - Not faster: the first user line was written at 181, 213 and 191 ms before, 186, 191 and 191 ms after. Claude Code's own start dominates and the handshake was already hidden inside it. The gain is fewer moving parts, not time.
+- **Runner:** 0.4.0 declares its server in `initialize` and drops `--mcp-config`. `toolsNeverListed` becomes `initializeUnanswered`.
+- **Unchecked:** versions between 2.1.311 and 2.1.332, to find where the manifest arrived; passing the system prompt in `initialize` too, as the SDK does, in place of the file.
+- **Raw:** not kept. 2.1.311 came from npm's `@anthropic-ai/claude-code-darwin-arm64`.
+
 ## Never run
 
 - Searching the 2.1.326 binary for runtime feature flags that could change how `shouldQuery` behaves under a pinned version.

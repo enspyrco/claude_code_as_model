@@ -53,7 +53,6 @@ The four-request runs include `/api/hello` and the session title, which carry no
 
 ## Unchecked
 
-- Whether the runner could start `claude` with an `initialize` request carrying its tool list, as the SDK does, in place of answering the MCP handshake and asking `mcp_status`.
 - Planting, the runner's own territory: the SDK never writes `shouldQuery`, so there is nothing to compare.
 - The stand-in's tool calls give `file_path`, not the schema's `name`, so the SDK's tool rejected both inputs. It changes nothing above.
 - Other versions. The point is to rerun this on each one.
