@@ -11,7 +11,7 @@ The runner is a Dart client for the same stdin/stdout protocol the SDK speaks, w
 `run.sh <sdk|runner>` starts a fresh stand-in API whose first reply that offers tools calls `mcp__tools__read_note` twice and whose later replies say "done". A request offering no tools, such as a session title, is answered "done" and not counted. Then:
 
 - `sdk`: [`sdk/ask.mjs`](sdk/ask.mjs) calls `query()` with the system prompt, model, a `read_note` tool on an SDK MCP server named `tools`, no built-in tools (`tools: []`), a `canUseTool` that allows everything, and an environment of only `PATH`, `HOME` and `CLAUDE_CONFIG_DIR`. Everything else is the SDK's default. `SDK_EXTRA_ENV` (a JSON object) adds to that environment and `SDK_EXTRA_ARGS` passes `extraArgs`, for reruns that change one thing.
-- `runner`: [`../probes/bin/ask_through_runner.dart`](../probes/bin/ask_through_runner.dart) asks runner 0.3.1 the same question with the same system prompt, model and tool, and `ClaudeCodeFlags.everyFlag`.
+- `runner`: [`../probes/bin/ask_through_claude_code_as_model.dart`](../probes/bin/ask_through_claude_code_as_model.dart) asks runner 0.3.1 the same question with the same system prompt, model and tool, and `ClaudeCodeFlags.everyFlag`.
 
 The SDK script is JavaScript because the SDK is; everything else is Dart. `sdk/node_modules` is not committed: `run.sh sdk` installs the pinned version.
 

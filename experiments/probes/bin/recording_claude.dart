@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 /// `recording_claude <claude's arguments>`: stands in for `claude` between a
-/// client (the Agent SDK, or the runner) and the real one. It starts the
+/// client (the Agent SDK, or this package) and the real one. It starts the
 /// real `claude` with the same arguments and environment, passes stdin,
 /// stdout and stderr through unchanged, and writes each to a JSON lines
 /// record, with the milliseconds since it started.

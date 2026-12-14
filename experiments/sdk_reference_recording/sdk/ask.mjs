@@ -1,6 +1,6 @@
 // node ask.mjs <claude> <work folder> <scratch folder>: asks the Agent SDK
-// the question ask_through_runner asks the runner, with the same system
-// prompt, model and read_note tool, starting <claude> (the recording one).
+// the question ask_through_claude_code_as_model asks this package, with the
+// same system prompt, model and read_note tool, starting <claude> (the recording one).
 // Everything else is the SDK's default, except what SDK_EXTRA_ENV (JSON,
 // added to the environment) and SDK_EXTRA_ARGS (JSON, extraArgs) change.
 // No built-in tools, so the two offer the model the same thing; every tool

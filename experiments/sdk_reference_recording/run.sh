@@ -37,7 +37,7 @@ case $side in
     (cd $here/sdk && [[ -d node_modules ]] || npm install --silent) || exit 1
     (cd $here/sdk && node ask.mjs $scratch/claude $scratch/work $scratch) > $out/$side.stdout 2>&1 ;;
   runner)
-    (cd $probes && dart run bin/ask_through_runner.dart $scratch/claude $scratch/work) > $out/$side.stdout 2>&1 ;;
+    (cd $probes && dart run bin/ask_through_claude_code_as_model.dart $scratch/claude $scratch/work) > $out/$side.stdout 2>&1 ;;
   *) echo "run.sh <sdk|runner>"; kill $api; exit 2 ;;
 esac
 echo "$side exit $? -> $out/$side.record.jsonl"
