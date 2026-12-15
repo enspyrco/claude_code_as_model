@@ -589,8 +589,22 @@ An experiment whose code or raw output survived has a folder here. The folder ho
   - Claude Code's schema says a host must keep answering `mcp_message` as if the manifest were absent, and that `sdk_mcp_manifests_parked` reports what became of each entry.
   - Not faster: the first user line was written at 181, 213 and 191 ms before, 186, 191 and 191 ms after. Claude Code's own start dominates and the handshake was already hidden inside it. The gain is fewer moving parts, not time.
 - **Package:** `claude_code_as_model` 0.1.0 declares its server in `initialize` and drops `--mcp-config`. `toolsNeverListed` becomes `initializeUnanswered`.
-- **Unchecked:** versions between 2.1.311 and 2.1.332, to find where the manifest arrived; passing the system prompt in `initialize` too, as the SDK does, in place of the file.
+- **Unchecked:** versions between 2.1.311 and 2.1.332, to find where the manifest arrived. Passing the system prompt in `initialize` too was checked in experiment 50.
 - **Raw:** not kept. 2.1.311 came from npm's `@anthropic-ai/claude-code-darwin-arm64`.
+
+### 50. The system prompt in `initialize`
+- **15 Dec. Claude Code 2.1.332 and 2.1.311 (npm's `@anthropic-ai/claude-code-darwin-arm64`). `run.sh claude_code_as_model` before and after a change that drops `--system-prompt-file` and puts the prompt in the `initialize` request as `systemPrompt: [prompt]`, as experiment 47's SDK does. Each version ran three prompts: the probe's own, an empty one and one of about 1 MiB, mixing non-ASCII, quotes, backslashes, tabs and newlines (`PROBE_SYSTEM_PROMPT_FILE`). Then the contract test, with a new test for the prompt, on both versions.**
+- **Question:** can the package give the system prompt in `initialize` in place of a file, with the model request unchanged?
+- **Result:**
+  - On both versions, all six pairs of main requests are byte-identical once the temp folder name and the per-run `device_id` and `session_id` are set aside. The prompt is the last system block, after the billing header and "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+  - An empty prompt, `[""]`, adds no block, just as an empty file did.
+  - The 1 MiB prompt arrives intact through stdin.
+  - 2.1.311 already takes the field: its `initialize` schema has `systemPrompt` (a list of strings) beside `appendSystemPrompt`.
+  - The new contract test sends a prompt with spaces at both ends, CRLF, non-ASCII and an emoji, and finds it as the request's last system block exactly, 8/8 on both versions. With the field taken out of `initialize`, the test fails.
+  - Aside, on `--strict-mcp-config`: a `.mcp.json` placed in the working folder did not load with the flag, without it, or without both it and `--safe-mode`. `--setting-sources ""`, or the server never being approved, already keeps it out. So nothing seen shows the flag doing anything now that `--mcp-config` is gone, and nothing shows it is safe to drop. It stays.
+- **Package:** the system prompt goes in `initialize`; `--system-prompt-file` and the file in the process folder are gone, so the prompt never touches disk.
+- **Unchecked:** what a list of several strings does (one block each, or joined); what `--strict-mcp-config` guards against now.
+- **Raw:** not kept. The requests were compared in the session, and `run.sh` with `PROBE_SYSTEM_PROMPT_FILE` reproduces each.
 
 ## Never run
 

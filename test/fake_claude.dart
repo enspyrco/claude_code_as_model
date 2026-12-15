@@ -255,7 +255,7 @@ control() {
   }
 
   /// The path of a `claude` that notes its arguments, environment, working
-  /// folder, system prompt and stdin, and, once the message the model
+  /// folder and stdin, and, once the message the model
   /// answers arrives, prints [lines], then exits [exit] (or sleeps first
   /// when [hang]). Each one started also adds to [starts] and, once it
   /// reads that message, to [reads]. Its MCP server offers [mcpTools] by
@@ -288,15 +288,7 @@ for a in "\$@"; do printf '%s\\0' "\$a"; done > $r/args
 env > $r/env
 pwd > $r/cwd
 ls -A > $r/ls
-prev=
-for a in "\$@"; do
-  if [ "\$prev" = --system-prompt-file ]; then
-    cat "\$a" > $r/system-prompt
-    dirname "\$HOME" > $r/scratch
-    echo "start \$\$ \$(dirname "\$HOME") \$(cat "\$a")" >> $r/log
-  fi
-  prev="\$a"
-done
+echo "start \$\$ \$(dirname "\$HOME")" >> $r/log
 ${_prelude(mcpTools, initTools ?? [for (final t in mcpTools) 'mcp__tools__$t'], onAppend: onAppend, takesManifest: takesManifest, serverStatus: serverStatus)}
 while IFS= read -r line; do
   printf '%s\\n' "\$line" >> $r/stdin
@@ -328,13 +320,7 @@ exit $exit
     final more = cutOff ? ',"stop_reason":"max_tokens"' : '';
     final script = File('${dir.path}/claude-session')
       ..writeAsStringSync('''#!/bin/sh
-prev=
-for a in "\$@"; do
-  if [ "\$prev" = --system-prompt-file ]; then
-    echo "start \$\$ \$(dirname "\$HOME") \$(cat "\$a")" >> $r/log
-  fi
-  prev="\$a"
-done
+echo "start \$\$ \$(dirname "\$HOME")" >> $r/log
 ${_prelude(const [], const [])}
 n=0
 while IFS= read -r line; do
@@ -376,6 +362,19 @@ done
         final other => throw StateError('not an object: $other'),
       },
   ];
+
+  /// The system prompt the package's `initialize` request carried.
+  List<Object?> get initializeSystemPrompt => switch (read.first) {
+    {
+      'type': 'control_request',
+      'request': {
+        'subtype': 'initialize',
+        'systemPrompt': final List<Object?> p,
+      },
+    } =>
+      p,
+    final other => throw StateError('not an initialize: $other'),
+  };
 
   /// The messages of the conversation `claude` was written, in order.
   List<Map<String, Object?>> get sent => _messages(File('${notes.path}/stdin'));
@@ -427,12 +426,11 @@ done
     return log.existsSync() ? log.readAsLinesSync() : [];
   }
 
-  /// Each `claude` started, in order: its process id, its folder, and the
-  /// system prompt it was given.
-  List<({String pid, String scratch, String systemPrompt})> get starts => [
+  /// Each `claude` started, in order: its process id and its folder.
+  List<({String pid, String scratch})> get starts => [
     for (final line in _log)
-      if (line.split(' ') case ['start', final pid, final scratch, ...final p])
-        (pid: pid, scratch: scratch, systemPrompt: p.join(' ')),
+      if (line.split(' ') case ['start', final pid, final scratch])
+        (pid: pid, scratch: scratch),
   ];
 
   /// The process id of each `claude` that read its message, in order.
@@ -442,7 +440,7 @@ done
   ];
 
   /// Each `claude` still running that has not read a message: the spares.
-  List<({String pid, String scratch, String systemPrompt})> get waiting => [
+  List<({String pid, String scratch})> get waiting => [
     for (final s in starts)
       if (!reads.contains(s.pid) && alive(s.pid)) s,
   ];

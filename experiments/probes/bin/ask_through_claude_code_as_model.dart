@@ -8,13 +8,17 @@ import 'package:claude_code_as_model/claude_code_as_model.dart';
 /// the same system prompt, model and `read_note` tool, starting `<claude>`
 /// (the recording one, through a script that sets its variables). Prints
 /// how the run ended. The token is a fake: the recorder swaps it for the
-/// stand-in API's key.
+/// stand-in API's key. `PROBE_SYSTEM_PROMPT_FILE` names a file whose text
+/// replaces the system prompt.
 Future<void> main(List<String> args) async {
   final ended = await runConversation(
     ClaudeCodeSetup(
       signIn: ClaudeCodeSetupToken.parse('x' * 108)!,
       model: ClaudeModel.parse('claude-haiku-5-5')!,
-      systemPrompt: 'You are an agent. Use the tools. Never guess.',
+      systemPrompt: switch (Platform.environment['PROBE_SYSTEM_PROMPT_FILE']) {
+        final String path => File(path).readAsStringSync(),
+        null => 'You are an agent. Use the tools. Never guess.',
+      },
       tools: [
         OfferedTool(
           name: ToolName.of('read_note'),

@@ -99,8 +99,7 @@ final class ClaudeCodeLauncher {
 
   final ProcessStarter start;
 
-  /// Makes the folder a `claude` keeps its home, config and system prompt
-  /// in.
+  /// Makes the folder a `claude` keeps its home and config in.
   final Future<Directory> Function() createProcessFolder;
 
   final DateTime Function() clock;
@@ -131,7 +130,6 @@ final class ClaudeCodeLauncher {
   /// stdin stays empty for 3 s, which a waiting claude's does.
   static List<String> arguments(
     ClaudeModel model, {
-    required File systemPromptFile,
     ClaudeCodeEffort? effort,
   }) => [
     '-p',
@@ -155,8 +153,6 @@ final class ClaudeCodeLauncher {
     '--model',
     model.value,
     if (effort != null) ...['--effort', effort.name],
-    '--system-prompt-file',
-    systemPromptFile.path,
   ];
 }
 
@@ -373,17 +369,9 @@ final class WaitingClaude extends HeldClaude {
     try {
       final home = await Directory('${scratch.path}/home').create();
       final config = await Directory('${scratch.path}/config').create();
-      // A file, not an argument: an argument is readable by every user on
-      // the box in `ps`, and Linux caps one at 128 KiB.
-      final systemPromptFile = File('${scratch.path}/system-prompt');
-      await systemPromptFile.writeAsString(setup.systemPrompt, flush: true);
       final started = process = await launcher.start(
         launcher.executable,
-        ClaudeCodeLauncher.arguments(
-          setup.model,
-          systemPromptFile: systemPromptFile,
-          effort: setup.effort,
-        ),
+        ClaudeCodeLauncher.arguments(setup.model, effort: setup.effort),
         workingDirectory: launcher.workingFolder.path,
         environment: {
           'PATH': launcher.path,
@@ -440,8 +428,8 @@ final class WaitingClaude extends HeldClaude {
     } finally {
       // A process that is not handed back, with its token, is ended.
       if (!startedClaude) process?.kill(ProcessSignal.sigkill);
-      // An Error from a starter is a bug that goes on up, but its folder,
-      // with the system prompt in it, does not stay behind.
+      // An Error from a starter is a bug that goes on up, but its folder
+      // does not stay behind.
       if (!cleanedUp && !startedClaude) {
         try {
           await scratch.delete(recursive: true);
@@ -1133,7 +1121,7 @@ final class _Claude {
     // failure of the package's.
     unawaited(process.stdin.done.catchError((Object _) {}));
     unawaited(process.exitCode.then((_) => hasExited = true));
-    initialized = control(_initializeRequest(setup.tools));
+    initialized = control(_initializeRequest(setup));
     unawaited(initialized.then(_noteManifest));
   }
 
@@ -1142,15 +1130,18 @@ final class _Claude {
   /// over MCP, which the package answers as well.
   static const mcpProtocolVersion = '2025-11-25';
 
-  /// Declares the package's MCP server and carries its handshake, so Claude
-  /// Code connects to it without asking the package anything.
-  static Map<String, Object?> _initializeRequest(List<OfferedTool> tools) => {
+  /// Gives the system prompt, and declares the package's MCP server with
+  /// its handshake, so Claude Code connects to it without asking the
+  /// package anything. The prompt goes on stdin, never into a file or an
+  /// argument, so it never touches disk and no other user sees it in `ps`.
+  static Map<String, Object?> _initializeRequest(ClaudeCodeSetup setup) => {
     'subtype': 'initialize',
+    'systemPrompt': [setup.systemPrompt],
     'sdkMcpServers': [toolServer],
     'sdkMcpServerManifests': {
       toolServer: {
         'initializeResult': _serverInitialize(mcpProtocolVersion),
-        'toolsListResult': _toolsList(tools),
+        'toolsListResult': _toolsList(setup.tools),
       },
     },
   };
