@@ -61,10 +61,7 @@ void main() {
       systemPrompt: systemPrompt,
       question: UserMessage.text(content),
     );
-    expect(
-      File('${fake.notes.path}/system-prompt').readAsBytesSync(),
-      utf8.encode(systemPrompt),
-    );
+    expect(fake.initializeSystemPrompt, [systemPrompt]);
     expect(
       [for (final t in fake.sentTurns) utf8.encode(t)],
       [utf8.encode(content)],
@@ -77,7 +74,7 @@ void main() {
       systemPrompt: '',
     );
     expect(answered(ended).text, 'ok');
-    expect(fake.noted('system-prompt'), '');
+    expect(fake.initializeSystemPrompt, ['']);
   });
 
   test('the question alone is the one message, the one the model '
@@ -259,8 +256,8 @@ void main() {
     );
   });
 
-  test('declares the package\'s MCP server, with the caller\'s tools, in its '
-      'first line', () async {
+  test('gives the system prompt and declares the package\'s MCP server, with '
+      'the caller\'s tools, in its first line', () async {
     final log = <String>[];
     await fake.ask(
       fake.script(
@@ -278,6 +275,7 @@ void main() {
       'request_id': 'request-0',
       'request': {
         'subtype': 'initialize',
+        'systemPrompt': ['You are Cam.'],
         'sdkMcpServers': ['tools'],
         'sdkMcpServerManifests': {
           'tools': {
@@ -297,6 +295,7 @@ void main() {
     expect(log, isEmpty);
     final args = fake.noted('args').split('\x00');
     expect(args, isNot(contains('--mcp-config')));
+    expect(args, isNot(contains('--system-prompt-file')));
     expect(args, contains('--strict-mcp-config'));
     expect(args[args.indexOf('--permission-prompt-tool') + 1], 'stdio');
   });
@@ -1237,15 +1236,9 @@ done
       question: UserMessage.text(content),
     );
 
-    final scratch = fake.noted('scratch').trim();
+    final scratch = fake.starts.single.scratch;
     final args = fake.noted('args').split('\x00')..removeLast();
-    expect(
-      args,
-      ClaudeCodeLauncher.arguments(
-        haiku,
-        systemPromptFile: File('$scratch/system-prompt'),
-      ),
-    );
+    expect(args, ClaudeCodeLauncher.arguments(haiku));
     expect(args.sublist(0, 4), ['-p', '--tools', '', '--restricted']);
     expect(args[args.indexOf('--input-format') + 1], 'stream-json');
     for (final flag in [
@@ -1265,7 +1258,7 @@ done
     expect(args, isNot(contains('You are Cam.')));
 
     expect(fake.sentTurns, [content]);
-    expect(fake.noted('system-prompt'), 'You are Cam.');
+    expect(fake.initializeSystemPrompt, ['You are Cam.']);
 
     final env =
         {

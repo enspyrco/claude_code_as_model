@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+- The system prompt goes to Claude Code in the package's `initialize`
+  request, where Anthropic's Agent SDK puts it, not in a file named by
+  `--system-prompt-file`. So the prompt never touches disk, and a
+  `claude` is given one argument fewer. The model's request is
+  byte-identical on Claude Code 2.1.311 and 2.1.332 (experiment 50).
+
 ## 0.1.0
 
 The first release as `claude_code_as_model`. Until now the package was

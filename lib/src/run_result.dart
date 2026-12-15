@@ -492,8 +492,8 @@ final class DeadlineHit extends RunResult {
 }
 
 /// How a run ended: its [result]; the tools Claude Code's init listed, or
-/// null when it never said; and the folder the claude kept its home,
-/// config and system prompt in when it could not be deleted after, so
+/// null when it never said; and the folder the claude kept its home
+/// and config in when it could not be deleted after, so
 /// something of the run is still on disk.
 typedef RunEnded = ({
   RunResult result,

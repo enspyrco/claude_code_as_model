@@ -124,8 +124,12 @@ void main() {
     List<ClaudeMessage> planted,
     UserMessage question, {
     List<OfferedTool> tools = const [],
+    String systemPrompt = 'You are Cam.',
   }) async {
-    final started = await WaitingClaude.start(setup(tools: tools), launcher);
+    final started = await WaitingClaude.start(
+      setup(systemPrompt: systemPrompt, tools: tools),
+      launcher,
+    );
     final waiting = switch (started) {
       Started(:final claude) => claude,
       final other => fail('not started: $other'),
@@ -168,6 +172,28 @@ void main() {
     name: fetch.name,
     input: JsonObject.of({'url': url}),
   );
+
+  /// The text of each block of the last model request's system prompt.
+  List<String> sentSystem() => [
+    for (final block in switch (requests.last) {
+      {'system': final List<Object?> blocks} => blocks,
+      _ => throw StateError('no system blocks'),
+    })
+      if (block case {'type': 'text', 'text': final String text}) text,
+  ];
+
+  test('the system prompt reaches the model exactly, as its last system '
+      'block', () async {
+    const prompt = '  You are Cam.\r\n\n“é” \u{1F600}\tno tools  \n';
+    final ended = await send(
+      const [],
+      UserMessage.text('hello'),
+      systemPrompt: prompt,
+    );
+    expect(ended, isA<Answered>());
+    expect(sentSystem().last, prompt);
+    expect(sentSystem().where((t) => t.contains('You are Cam.')), hasLength(1));
+  });
 
   test('a first turn reaches the model as one user turn', () async {
     expect(await ask([('user', 'hello')]), 'ok');
