@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- **Breaking:** depends on `checked_json` ^0.7.0, not ^0.6.0. Its
+  `JsonObject` is in this package's API (`ClaudeTool.inputSchema`,
+  `ToolCall.input`), so callers move to 0.7 with it. 0.7 sorts every
+  object's keys and holds a whole double like `2.0` as the int `2`, so
+  a tool schema reaches `claude` with its keys sorted; the contract test
+  passes on Claude Code 2.1.345.
+
 ## 0.2.0
 
 This is the code first published as 0.1.1, which is retracted: it breaks
