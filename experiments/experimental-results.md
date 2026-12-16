@@ -564,7 +564,12 @@ An experiment whose code or raw output survived has a folder here. The folder ho
   - Its defaults add `/api/hello`, a session-title request that sends the question to the model, and `DeferredToolPlaceholder`; the package's environment takes all three away.
   - The main request is otherwise the same, except the billing entrypoint (`sdk-ts` against `sdk-cli`) and the tokens-left line, which only the package's request has.
 - **Package:** nothing yet. Starting with an `initialize` request carrying the tool list could replace the MCP handshake and the `mcp_status` polling.
-- **Unchecked:** why the SDK's request lacks the tokens-left line (answered by experiment 48); other versions.
+- **Rerun, 15 Dec,** on Claude Code 2.1.345, the same SDK and `claude_code_as_model` 0.2.0; this is the recording in `raw/` now.
+  - The package's first line is an `initialize` like the SDK's, with the system prompt and the tool list (experiments 49 and 50). `claude` sends it no `mcp_message`, and it asks `mcp_status` once. It gives 20 arguments; 0.3.1 gave 24, not the 25 first written.
+  - 2.1.345 sends the SDK's session-title request twice, once before the main requests and once after, with the same content. 2.1.332 sent it once. Three runs on 2.1.345, two on 2.1.332. The package turns that traffic off and still sends one request.
+  - The main request is otherwise as before, field for field and in its betas.
+  - The contract test passes 8/8 on 2.1.345.
+- **Unchecked:** why the SDK's request lacks the tokens-left line (answered by experiment 48); why 2.1.345 titles the session twice.
 - **Raw.**
 
 ### 48. sdk_reference_recording, the tokens-left line
