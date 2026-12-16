@@ -1,12 +1,21 @@
 # Changelog
 
-## 0.1.1
+## 0.2.0
 
-- The system prompt goes to Claude Code in the package's `initialize`
-  request, where Anthropic's Agent SDK puts it, not in a file named by
-  `--system-prompt-file`. So the prompt never touches disk, and a
-  `claude` is given one argument fewer. The model's request is
+This is the code first published as 0.1.1, which is retracted: it breaks
+callers, so it needs a minor version.
+
+- **Breaking:** the system prompt goes to Claude Code in the package's
+  `initialize` request, where Anthropic's Agent SDK puts it, not in a
+  file named by `--system-prompt-file`. So the prompt never touches disk,
+  and `claude` is given two arguments fewer. The model's request is
   byte-identical on Claude Code 2.1.311 and 2.1.332 (experiment 50).
+- **Breaking:** `ClaudeCodeLauncher.arguments` no longer takes
+  `systemPromptFile`.
+- **Breaking for test fakes:** a fake `claude` that reads the system
+  prompt from the `--system-prompt-file` file, or waits for that flag,
+  now reads the prompt from the `systemPrompt` list in the first line on
+  its stdin, the `initialize` control request.
 
 ## 0.1.0
 
