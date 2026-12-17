@@ -88,6 +88,7 @@ An experiment whose code or raw output survived has a folder here. The folder ho
 | 41 | [seat_calibration_prompt_floors](seat_calibration_prompt_floors/) | 6 Dec | 2.1.332 | "Say ok." costs 341 to 383 prompt tokens by model; the 5.x models have 1M windows; `CLAUDE_CODE_OVERRIDE_DATE` does nothing | raw |
 | 42 | [api_overload_mid_reply](api_overload_mid_reply/) | 8 Dec | 2.1.332 | an overload is repaired three ways: retry the stream, retry without streaming, or keep the finished blocks and ask the model to continue | raw |
 | 43 | [claude_code_effort_levels](claude_code_effort_levels/) | 8–9 Dec | 2.1.332, 2.1.326, 2.1.112 | `--effort` is sent as `output_config.effort` only to models that take it; defaults differ by model; `ultra` is refused by 2.1.112 and ignored by 2.1.332 | raw |
+| 51 | [tool_result_images](tool_result_images/) | 17 Dec | 2.1.334, 2.1.345 | an image in a planted or final `tool_result` reaches the model byte for byte; even 3000×2000 is not resized | reported |
 
 ## The experiments
 
@@ -610,6 +611,16 @@ An experiment whose code or raw output survived has a folder here. The folder ho
 - **Package:** the system prompt goes in `initialize`; `--system-prompt-file` and the file in the process folder are gone, so the prompt never touches disk.
 - **Unchecked:** what a list of several strings does (one block each, or joined); what `--strict-mcp-config` guards against now.
 - **Raw:** not kept. The requests were compared in the session, and `run.sh` with `PROBE_SYSTEM_PROMPT_FILE` reproduces each.
+
+### 51. Images in tool results
+- **17 Dec. Claude Code 2.1.334 and 2.1.345, through the package against the capturing stand-in API. [Folder](tool_result_images/).**
+- **Question:** does Claude Code pass an image inside a planted or final `tool_result` to the model unchanged?
+- **Result:**
+  - Yes, byte for byte, on both versions: an `image` block with a `base64` source and its media type, after the result's text.
+  - A 3000×2000 PNG is not resized either.
+- **Package:** `ToolResultBlock.images` (0.4.0), and a contract test that checks the images arrive unchanged.
+- **Unchecked:** a real model reading the frames; the API's limits on images per request; formats other than PNG.
+- **Raw:** not kept, for size; the folder says how to reproduce it.
 
 ## Never run
 

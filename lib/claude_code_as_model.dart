@@ -29,6 +29,8 @@ export 'src/claude_message.dart'
         ToolCallId,
         ToolName,
         ToolResultBlock,
+        ToolResultImage,
+        ToolResultImageFormat,
         ToolUseBlock,
         UserBlock,
         UserMessage,

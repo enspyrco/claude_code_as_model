@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0
+
+- **`ToolResultBlock` takes `images`**, so a tool can answer with a
+  screenshot. Each is a `ToolResultImage`, made with `fromBytes` or
+  `fromBase64`, whose `ToolResultImageFormat` (PNG, JPEG, GIF or WebP) is
+  read from the image's own first bytes, never told. They are written after
+  the text, as Messages API image blocks with a base64 source, and count in
+  `==` and `hashCode`. A result with no images is written as before.
+  Claude Code 2.1.334 and 2.1.345 pass them to the model byte for byte,
+  planted or last, at any size (experiment 51); the contract test checks it.
+- **Breaking:** `ToolResultBlock`'s constructor is no longer `const`: it
+  copies `images`, so a block cannot change after it is made.
+
 ## 0.3.1
 
 - **Fix:** model output holding a lone surrogate or a noncharacter (such
