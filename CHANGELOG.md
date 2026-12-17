@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1
+
+- **Fix:** model output holding a lone surrogate or a noncharacter (such
+  as U+FDD0), written raw or as a `\u` escape, is kept, with U+FFFD in
+  place of each such character. On checked_json 0.7, 0.3.0 refused the
+  whole line instead: a text delta was dropped from the reply, a result
+  line went missing so the run timed out, and a tool call's input came
+  back as `{}`. The sign-in file is still read strictly. Needs
+  checked_json ^0.7.5.
+
 ## 0.3.0
 
 - **Breaking:** depends on `checked_json` ^0.7.0, not ^0.6.0. Its
