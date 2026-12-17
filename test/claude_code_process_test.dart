@@ -1228,6 +1228,60 @@ done
     expect(reported, ['Hel', 'lo.']);
   });
 
+  group('a noncharacter the model writes becomes U+FFFD, the rest kept', () {
+    // U+FDD0 as a JSON escape, which jsonEncode never writes on its own.
+    String escaped(String line) => line.replaceAll('﷐', r'﷐');
+
+    test('in streamed and final text', () async {
+      final (ended, reported) = await fake.ask(
+        fake.script([
+          init([]),
+          escaped(delta('a﷐b')),
+          delta('c﷐d'),
+          result('a﷐bc﷐d').replaceFirst('﷐', r'﷐'),
+        ]),
+      );
+      expect(answered(ended).text, 'a�bc�d');
+      expect(reported, ['a�b', 'c�d']);
+    });
+
+    test('in a tool call\'s input', () async {
+      final (ended, _) = await fake.ask(
+        fake.script(
+          [
+            init(['mcp__tools__fetch_page']),
+            ...[
+              for (final line in proposing('', [
+                (
+                  'toolu_1',
+                  'mcp__tools__fetch_page',
+                  {'url': 'https://e.x/﷐', 'note': 'x﷐'},
+                ),
+              ]))
+                // The first as an escape inside the input's own JSON, the
+                // second raw.
+                line.contains('partial_json')
+                    ? line.replaceFirst('﷐', r'\\ufdd0')
+                    : line,
+            ],
+          ],
+          hang: true,
+          mcpTools: ['fetch_page'],
+        ),
+        tools: [fetch],
+        rateLimitWait: Duration.zero,
+      );
+      final proposal = switch (ended.result) {
+        final ToolsProposed p => p,
+        final other => fail('not a proposal: $other'),
+      };
+      expect(proposal.calls.single.input.asUncheckedMap(), {
+        'note': 'x�',
+        'url': 'https://e.x/�',
+      });
+    });
+  });
+
   test('runs claude with every built-in tool off, and nothing else of '
       'ours', () async {
     const content = 'line one\nline two — “quoted” \u{1F600}\n';

@@ -35,9 +35,11 @@ sealed class ClaudeEvent {
 
   /// [model] is the one asked for, whose context window a result reports.
   static ClaudeEvent parse(String line, {required ClaudeModel model}) {
+    // Model output is kept: a character no JSON object can hold becomes
+    // U+FFFD rather than costing the line.
     final Object? json;
     try {
-      json = decodeJsonRefusingDuplicateKeysAndUnsafeIntegers(line);
+      json = JsonObject.decodeReplacingNonInterchangeCharacters(line);
     } on FormatException {
       return const Unreadable();
     }

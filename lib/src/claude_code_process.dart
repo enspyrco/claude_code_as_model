@@ -1074,13 +1074,14 @@ final class _CallArriving {
   final json = StringBuffer();
 
   /// Its input, decoded once, here: as it arrived, or as its block began
-  /// when nothing arrived. A [FormatException] says why when it is not one
-  /// JSON object, names a key twice, or holds an integer past 2^53 - 1.
+  /// when nothing arrived, with U+FFFD for each character no JSON object can
+  /// hold. A [FormatException] says why when it is not one JSON object,
+  /// names a key twice, or holds an integer past 2^53 - 1.
   JsonObject input() {
-    final decoded = json.isEmpty
-        ? started
-        : decodeJsonRefusingDuplicateKeysAndUnsafeIntegers('$json');
-    return JsonObject.parse(decoded) ??
+    if (json.isNotEmpty) {
+      return JsonObject.decodeReplacingNonInterchangeCharacters('$json');
+    }
+    return JsonObject.parse(started) ??
         (throw const FormatException('not a JSON object'));
   }
 }
@@ -1222,7 +1223,7 @@ final class _Claude {
     rawOutput?.writeln(line);
     final Object? json;
     try {
-      json = decodeJsonRefusingDuplicateKeysAndUnsafeIntegers(line);
+      json = JsonObject.decodeReplacingNonInterchangeCharacters(line);
     } on FormatException {
       (_onLine ?? _unread.add)(line);
       return;
