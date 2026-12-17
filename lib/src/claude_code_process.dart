@@ -1163,10 +1163,11 @@ final class _Claude {
     // No answer at all fails the run, which says so itself.
     if (response == null) return;
     final said = switch (response) {
+      {'sdk_mcp_manifests_parked': {toolServer: 'parked'}} => null,
       {'sdk_mcp_manifests_parked': {toolServer: final Object? value}} => value,
       _ => 'nothing',
     };
-    if (said != 'parked') {
+    if (said != null) {
       log('claude code did not take the package\'s MCP manifest ($said)');
     }
   }
