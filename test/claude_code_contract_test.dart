@@ -337,6 +337,64 @@ void main() {
     ]);
   });
 
+  test('images in tool results reach the model unchanged, planted and in '
+      'the question', () async {
+    // PNGs of a size and kind a screenshot tool sends, distinct per call.
+    ToolResultImage png(int seed) => ToolResultImage.fromBytes([
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, //
+      for (var i = 0; i < 300000; i++) (i * seed) % 256,
+    ])!;
+    final earlier = png(7);
+    final last = png(13);
+    Map<String, Object?> wire(ToolResultImage image) => {
+      'type': 'image',
+      'source': {
+        'type': 'base64',
+        'media_type': 'image/png',
+        'data': image.base64Text,
+      },
+    };
+    await send(
+      [
+        UserMessage.text('look'),
+        AssistantMessage([called('toolu_a', 'a')]),
+        UserMessage([
+          ToolResultBlock(
+            toolUseId: ToolCallId.parse('toolu_a')!,
+            text: 'frame 1',
+            images: [earlier],
+          ),
+        ]),
+        AssistantMessage([called('toolu_b', 'b')]),
+      ],
+      UserMessage([
+        ToolResultBlock(
+          toolUseId: ToolCallId.parse('toolu_b')!,
+          text: 'frame 2',
+          images: [last, earlier],
+        ),
+      ]),
+      tools: [fetch],
+    );
+    final results = [
+      for (final [_, blocks] in sentMessages())
+        for (final block in blocks! as List<Object?>) // cast-ok: built above
+          if (block case {'type': 'tool_result', 'content': final content})
+            content,
+    ];
+    expect(results, [
+      [
+        {'type': 'text', 'text': 'frame 1'},
+        wire(earlier),
+      ],
+      [
+        {'type': 'text', 'text': 'frame 2'},
+        wire(last),
+        wire(earlier),
+      ],
+    ]);
+  });
+
   test('the model is offered exactly the caller\'s tools', () async {
     await send(const [], UserMessage.text('hi'), tools: [fetch]);
     expect(

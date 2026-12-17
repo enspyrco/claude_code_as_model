@@ -10,7 +10,7 @@ Future<void> main() async {
 
   final ended = await runConversation(
     ClaudeCodeSetup(
-      signIn: ClaudeCodeSetupToken.parse(Platform.environment['TOKEN']!)!,
+      credential: ClaudeCodeSetupToken.parse(Platform.environment['TOKEN']!)!,
       model: ClaudeModel.parse('claude-haiku-4-5')!,
       systemPrompt: '',
     ),

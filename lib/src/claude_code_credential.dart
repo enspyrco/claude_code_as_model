@@ -1,13 +1,13 @@
 import 'package:checked_json/checked_json.dart';
 
-/// A model sign-in's secret. Each kind is a way Claude Code can be signed
+/// A model credential's secret. Each kind is a way Claude Code can be signed
 /// in, so a new kind is a new case here, never a change to the caller.
-sealed class ClaudeCodeSignIn {
-  const ClaudeCodeSignIn();
+sealed class ClaudeCodeCredential {
+  const ClaudeCodeCredential();
 
-  /// [raw], a sign-in's credential file, or a [FormatException] naming what
+  /// [raw], a credential file, or a [FormatException] naming what
   /// is wrong with it but never its secret.
-  static ClaudeCodeSignIn parse(String raw) {
+  static ClaudeCodeCredential parse(String raw) {
     final Object? json;
     try {
       json = decodeJsonRefusingDuplicateKeysAndUnsafeIntegers(raw);
@@ -27,7 +27,7 @@ sealed class ClaudeCodeSignIn {
         'a claude-code-setup-token holds exactly kind and token',
       ),
       {'kind': final String kind} => throw FormatException(
-        'not a kind of model sign-in: $kind',
+        'not a kind of credential: $kind',
       ),
       _ => throw const FormatException('credential names no kind'),
     };
@@ -36,7 +36,7 @@ sealed class ClaudeCodeSignIn {
 
 /// A Claude Code seat's long-lived token, as `claude setup-token` prints
 /// it. Claude Code reads it from `CLAUDE_CODE_OAUTH_TOKEN`.
-final class ClaudeCodeSetupToken extends ClaudeCodeSignIn {
+final class ClaudeCodeSetupToken extends ClaudeCodeCredential {
   const ClaudeCodeSetupToken._(this.token);
 
   /// [raw] as a setup token, or null unless it is 108 letters, digits, `-`
