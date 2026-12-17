@@ -7,7 +7,7 @@ final secret = 'sk-ant-oat01-${'x' * 95}';
 
 void main() {
   test('reads a setup token', () {
-    final c = ClaudeCodeSignIn.parse(
+    final c = ClaudeCodeCredential.parse(
       jsonEncode({'kind': 'claude-code-setup-token', 'token': secret}),
     );
     expect((c as ClaudeCodeSetupToken).token, secret);
@@ -31,7 +31,7 @@ void main() {
   ]) {
     test('refuses $name, never saying the secret', () {
       expect(
-        () => ClaudeCodeSignIn.parse(raw),
+        () => ClaudeCodeCredential.parse(raw),
         throwsA(
           isA<FormatException>().having(
             (e) => '$e',

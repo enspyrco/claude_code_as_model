@@ -28,7 +28,7 @@ Future<void> main(List<String> args) async {
   );
   final ended = await runConversation(
     ClaudeCodeSetup(
-      signIn: ClaudeCodeSetupToken.parse(
+      credential: ClaudeCodeSetupToken.parse(
         Platform.environment['PROBE_TOKEN'] ?? 'sk-ant-oat01-${'a' * 95}',
       )!,
       model: ClaudeModel.parse('claude-haiku-5-5')!,

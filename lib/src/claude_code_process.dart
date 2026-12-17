@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:checked_json/checked_json.dart';
 
-import 'claude_code_sign_in.dart';
+import 'claude_code_credential.dart';
 import 'claude_code_version.dart';
 import 'claude_event.dart';
 import 'claude_message.dart';
@@ -26,14 +26,14 @@ typedef ProcessStarter = Future<Process> Function(
 /// any conversation for the other.
 final class ClaudeCodeSetup {
   ClaudeCodeSetup({
-    required this.signIn,
+    required this.credential,
     required this.model,
     required this.systemPrompt,
     List<OfferedTool> tools = const [],
     this.effort,
   }) : tools = List.unmodifiable(tools);
 
-  final ClaudeCodeSignIn signIn;
+  final ClaudeCodeCredential credential;
   final ClaudeModel model;
   final String systemPrompt;
   final List<OfferedTool> tools;
@@ -45,7 +45,7 @@ final class ClaudeCodeSetup {
   @override
   bool operator ==(Object other) =>
       other is ClaudeCodeSetup &&
-      other.signIn == signIn &&
+      other.credential == credential &&
       other.model == model &&
       other.effort == effort &&
       other.systemPrompt == systemPrompt &&
@@ -54,8 +54,13 @@ final class ClaudeCodeSetup {
           .every((same) => same);
 
   @override
-  int get hashCode =>
-      Object.hash(signIn, model, effort, systemPrompt, Object.hashAll(tools));
+  int get hashCode => Object.hash(
+    credential,
+    model,
+    effort,
+    systemPrompt,
+    Object.hashAll(tools),
+  );
 }
 
 /// How `claude` processes are started: the [executable], by path or by
@@ -191,7 +196,7 @@ final class ClaudeTakenTwice extends Error {
 /// A running `claude` its caller holds between runs. Each is taken once:
 /// run or ended, after which the handle is spent.
 ///
-/// A held claude is a live process with its sign-in's token in its
+/// A held claude is a live process with its credential's token in its
 /// environment, so whoever keeps one keeps the token in memory, and must
 /// end every one it does not run.
 sealed class HeldClaude {
@@ -389,7 +394,7 @@ final class WaitingClaude extends HeldClaude {
           'ENABLE_TOOL_SEARCH': 'false',
           if (!launcher.tokensLeftLine)
             'CLAUDE_CODE_TOTAL_TOKENS_REMINDER': 'off',
-          ...switch (setup.signIn) {
+          ...switch (setup.credential) {
             ClaudeCodeSetupToken(:final token) => {
               'CLAUDE_CODE_OAUTH_TOKEN': token,
             },

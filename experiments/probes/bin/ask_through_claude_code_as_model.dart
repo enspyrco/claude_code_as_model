@@ -13,7 +13,7 @@ import 'package:claude_code_as_model/claude_code_as_model.dart';
 Future<void> main(List<String> args) async {
   final ended = await runConversation(
     ClaudeCodeSetup(
-      signIn: ClaudeCodeSetupToken.parse('x' * 108)!,
+      credential: ClaudeCodeSetupToken.parse('x' * 108)!,
       model: ClaudeModel.parse('claude-haiku-5-5')!,
       systemPrompt: switch (Platform.environment['PROBE_SYSTEM_PROMPT_FILE']) {
         final String path => File(path).readAsStringSync(),

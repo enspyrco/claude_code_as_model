@@ -220,7 +220,7 @@ enum ApiFailureKind {
   temporary,
 
   /// It fails until something outside the conversation changes: the
-  /// sign-in, the account's billing or credits, the model, Claude Code
+  /// credential, the account's billing or credits, the model, Claude Code
   /// itself, or the network.
   setup,
 

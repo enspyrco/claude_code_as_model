@@ -12,6 +12,11 @@
   planted or last, at any size (experiment 51); the contract test checks it.
 - **Breaking:** `ToolResultBlock`'s constructor is no longer `const`: it
   copies `images`, so a block cannot change after it is made.
+- **Breaking:** a token file is a credential, not a sign-in, so the names
+  say so. `ClaudeCodeSignIn` is `ClaudeCodeCredential`, its library is
+  `claude_code_credential.dart` (still exported by the package), and
+  `ClaudeCodeSetup.signIn` is `credential`. The file's wire kind,
+  `claude-code-setup-token`, is unchanged, so no credential file changes.
 
 ## 0.3.1
 

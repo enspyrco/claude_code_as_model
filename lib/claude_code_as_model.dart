@@ -16,7 +16,7 @@ export 'src/claude_code_process.dart'
         StartResult,
         Started,
         WaitingClaude;
-export 'src/claude_code_sign_in.dart';
+export 'src/claude_code_credential.dart';
 export 'src/claude_code_version.dart';
 export 'src/claude_message.dart'
     show

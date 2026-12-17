@@ -146,7 +146,7 @@ void main() {
     );
   });
 
-  // Claude Code checks the sign-in only when the model is asked: the
+  // Claude Code checks the credential only when the model is asked: the
   // planted message is acknowledged as usual, and the failure follows the
   // question, with no status, since no request was sent.
   test('signed out, planted messages are acknowledged and the question '

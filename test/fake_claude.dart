@@ -523,7 +523,7 @@ ClaudeCodeSetup setup({
   ClaudeModel? model,
   ClaudeCodeEffort? effort,
 }) => ClaudeCodeSetup(
-  signIn: token,
+  credential: token,
   model: model ?? haiku,
   systemPrompt: systemPrompt,
   tools: tools,

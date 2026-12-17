@@ -22,7 +22,7 @@ Future<void> main() async {
 
   final ended = await runConversation(
     ClaudeCodeSetup(
-      signIn: ClaudeCodeSetupToken.parse(Platform.environment['TOKEN']!)!,
+      credential: ClaudeCodeSetupToken.parse(Platform.environment['TOKEN']!)!,
       model: ClaudeModel.parse('claude-haiku-4-5')!,
       systemPrompt: '',
     ),
@@ -184,7 +184,7 @@ it prints a message of its own and an error, and the run is `ApiFailed`:
 - `status`: the HTTP status, when there was one.
 - `kind`: what sending the same conversation again can expect. `temporary`
   may work later; `setup` won't until something outside the conversation
-  changes, such as the sign-in, billing or model; `conversation` won't
+  changes, such as the credential, billing or model; `conversation` won't
   until the conversation changes. How long to wait, and whether to try
   again, is yours to decide.
 
