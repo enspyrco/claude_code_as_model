@@ -55,7 +55,8 @@ Future<void> main(List<String> args) async {
     question: UserMessage([
       ToolResultBlock(
         toolUseId: ToolCallId.parse('toolu_02')!,
-        text: 'Frame 2. In one line each: what shape and colours is frame 1, '
+        text:
+            'Frame 2. In one line each: what shape and colours is frame 1, '
             'and frame 2?',
         images: [last],
       ),
@@ -63,9 +64,19 @@ Future<void> main(List<String> args) async {
     deadline: const Duration(minutes: 2),
   );
   stdout
-    ..writeln(ended.result)
-    ..writeln(jsonEncode({
-      'earlier': earlier.base64Text.length,
-      'last': last.base64Text.length,
-    }));
+    ..writeln(switch (ended.result) {
+      Answered(:final text) => 'answered: $text',
+      ApiFailed(:final category, :final cause, :final status, :final why) =>
+        'api failed: $category $cause $status $why',
+      Failed(:final reason, :final why) => 'failed: $reason $why',
+      ToolsProposed() => 'tools proposed',
+      Refused() => 'refused',
+      DeadlineHit(:final deadline) => 'deadline hit: $deadline',
+    })
+    ..writeln(
+      jsonEncode({
+        'earlier': earlier.base64Text.length,
+        'last': last.base64Text.length,
+      }),
+    );
 }

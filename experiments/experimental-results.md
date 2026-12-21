@@ -619,8 +619,20 @@ An experiment whose code or raw output survived has a folder here. The folder ho
   - Yes, byte for byte, on both versions: an `image` block with a `base64` source and its media type, after the result's text.
   - A 3000×2000 PNG is not resized either.
 - **Package:** `ToolResultBlock.images` (0.4.0), and a contract test that checks the images arrive unchanged.
-- **Unchecked:** a real model reading the frames; the API's limits on images per request; formats other than PNG.
+- **Real model, 21 Dec:** on 2.1.352 with `claude-haiku-5-5` on a seat, three runs of three named both frames' shapes and colours correctly. Each time the model also said the question inside the second tool result came from the tool's output, not the user, so it did not take it as a request; it answered anyway. Instructions belong in the system prompt or a user turn, not in a tool result's text.
+- **Unchecked:** formats other than PNG. The API's limits on many images are experiment 52.
 - **Raw:** not kept, for size; the folder says how to reproduce it.
+
+### 52. Many images in one conversation
+- **21 Dec. Claude Code 2.1.352, `claude-haiku-5-5` on a seat, through the package: against the capturing stand-in, on the real API, and through a relay that saves each exchange. [Folder](many_image_results/).**
+- **Question:** above 20 images in a request the API allows no side over 3,000 px. Claude Code resends the whole history each turn: what happens when a conversation holds more than 20 image tool results?
+- **Result:**
+  - Claude Code sends every image unchanged; it trims and resizes nothing.
+  - 20 frames at 3840×2160, and 25 at 1920×1080: the model sees them all.
+  - 25 at 3840×2160: the API answers 400 `image_dimensions_too_large` with the path of each oversized image. Claude Code retries with each one replaced by an `[Image removed: …]` note, the retry succeeds, and the package returns `Answered` with a model that saw none of the frames. Nothing in the result says so.
+- **Package:** unchanged. Callers sending more than 20 images should keep each side to 3,000 px or less.
+- **Unchecked:** whether a mix of sizes loses only the oversized images; whether every later turn pays the failed upload again.
+- **Raw:** [the 400 and the retry](many_image_results/raw/).
 
 ## Never run
 
