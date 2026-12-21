@@ -22,14 +22,17 @@ When the package plants a `tool_result` holding an image, or ends on one, does C
 - The 3000×2000 PNG also arrives unchanged, so Claude Code does not resize images it is given on stdin. Any downscaling is the API's.
 - The contract test now checks this on every Claude Code it is run against: two PNGs of 300 KB, one planted and two in the question, must arrive unchanged and in order. It passes on 2.1.334 (9 of 9) and 2.1.345. It fails when the package writes only the first image.
 
+## Real model, 21 Dec
+
+`PROBE_TOKEN` set to a seat token, `claude` 2.1.352, three runs: each time the model named frame 1 a red circle on blue and frame 2 a yellow triangle on green. Each time it also said the question inside the second tool result came from the tool's output rather than the user, so it did not treat it as a request; it answered anyway. Put instructions in the system prompt or a user turn, not in a tool result's text.
+
 ## Package
 
 `ToolResultBlock` takes `images`, a list of `ToolResultImage` (0.4.0).
 
 ## Unchecked
 
-- A real model reading the frames: this run stopped at the stand-in.
-- The Messages API's own limits on images in one request, by count and by size.
+- The Messages API's own limits on images in one request: experiment 52, in `../many_image_results/`.
 - JPEG, GIF and WebP through Claude Code. Only PNG was sent.
 
 ## Raw
