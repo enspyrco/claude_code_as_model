@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.2
+
+- **Fix:** the line logged when a run does not end in a whole answer says
+  how it ended and who ended `claude`. It was `claude code exited -9:`,
+  and since the package kills `claude` to settle most runs, the exit code
+  was nearly always -9 and read as a kill from outside. Now it leads with
+  the result and its why, then whether the package stopped `claude` or it
+  exited by itself, with the exit code and stderr as before:
+  `run ended, api failed (unknown, status 400): claude: API Error: 400
+  captured; claude code stopped by the package, exit -9`.
+
 ## 0.4.1
 
 - **`Answered` and `ToolsProposed` say when images were removed.** When
