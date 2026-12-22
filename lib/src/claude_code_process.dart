@@ -320,7 +320,14 @@ sealed class HeldClaude {
     final endedOnPurpose = result is ToolsProposed || result is Refused;
     if (!(result is Answered || endedOnPurpose) ||
         (exitCode != 0 && !endedOnPurpose)) {
-      say('claude code exited $exitCode: ${_clip(claude.stderr)}');
+      // The package kills claude to end most runs, so its exit code alone
+      // would read as an outside kill: the line leads with how the run
+      // ended, and says who ended claude.
+      final ended = claude.killed
+          ? 'stopped by the package, exit $exitCode'
+          : 'exited $exitCode';
+      final stderr = claude.stderr.isEmpty ? '' : ': ${_clip(claude.stderr)}';
+      say('run ended, ${_endedAs(result)}; claude code $ended$stderr');
     }
     return (
       result: result,
@@ -328,6 +335,18 @@ sealed class HeldClaude {
       folderLeft: folderLeft,
     );
   }
+
+  /// How [result] ended, in a line for whoever runs the package.
+  static String _endedAs(RunResult result) => switch (result) {
+    Answered(:final stop) => 'answered (${stop.name})',
+    ToolsProposed() => 'tools proposed',
+    Refused(:final why) => 'refused: $why',
+    ApiFailed(:final category, :final cause, :final status, :final why) =>
+      'api failed (${cause?.wire ?? category.wire ?? category.name}'
+          '${status == null ? '' : ', status $status'}): $why',
+    Failed(:final reason, :final why) => 'failed (${reason.name}): $why',
+    DeadlineHit(:final deadline) => 'past its deadline of $deadline',
+  };
 
   /// Ends [claude] and returns its folder when it could not be deleted.
   static Future<Directory?> _finish(
@@ -1364,7 +1383,13 @@ final class _Claude {
     if (!_stdinClosed) process.stdin.add(utf8.encode(line));
   }
 
-  void kill() => process.kill(ProcessSignal.sigkill);
+  /// Whether the package killed it, so its exit code is the kill's.
+  var killed = false;
+
+  void kill() {
+    killed = true;
+    process.kill(ProcessSignal.sigkill);
+  }
 
   /// Closes its stdin and waits for it to exit, killing it after ten
   /// seconds; deletes its folder, which throws a [FileSystemException] when

@@ -1563,8 +1563,40 @@ done
       log: log,
     );
     expect(stopped(ended), 'claude code exited');
-    expect(log.single, contains('exited 3'));
+    expect(
+      log.single,
+      'run ended, failed (claudeCodeExited): claude code exited; '
+      'claude code exited 3',
+    );
     expect(log.single, isNot(contains(token.token)));
+  });
+
+  test('a run the package stops logs how it ended, and that the package '
+      'stopped claude', () async {
+    final log = <String>[];
+    final (ended, _) = await fake.ask(
+      fake.script(
+        [
+          init(['mcp__tools__fetch_page']),
+          ...proposing('', [('toolu_1', 'mcp__tools__nope', {})]),
+        ],
+        mcpTools: ['fetch_page'],
+      ),
+      tools: [fetch],
+      log: log,
+    );
+    expect(stopped(ended), startsWith('the model called mcp__tools__nope'));
+    expect(
+      log.last,
+      allOf(
+        startsWith(
+          'run ended, failed (toolNotOffered): the model called '
+          'mcp__tools__nope',
+        ),
+        // The fake may exit before the kill lands, so the code varies.
+        contains('; claude code stopped by the package, exit '),
+      ),
+    );
   });
 
   test('a run past its deadline is killed, and says so', () async {
