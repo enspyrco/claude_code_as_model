@@ -93,6 +93,24 @@ enum AnswerStop {
   cutOff,
 }
 
+/// Why Claude Code removed images from the conversation before the model
+/// read it: the `media_reason` of its `media_removed` message.
+enum MediaRemovalReason {
+  /// The API could not process them, as when a request holds more than 20
+  /// images and one has a side over 3,000 px.
+  unprocessable('unprocessable'),
+
+  /// A reason this code has never seen.
+  unknown(null);
+
+  const MediaRemovalReason(this.wire);
+
+  final String? wire;
+
+  static MediaRemovalReason parse(String? raw) =>
+      values.firstWhere((r) => r.wire == raw, orElse: () => unknown);
+}
+
 /// One call the model proposed to an offered tool. Nothing ran.
 final class ToolCall {
   const ToolCall({required this.id, required this.name, required this.input});
@@ -173,6 +191,7 @@ final class Answered extends RunResult {
     required this.stop,
     this.rateLimits,
     this.kept,
+    this.mediaRemoved,
   });
 
   final String text;
@@ -180,6 +199,11 @@ final class Answered extends RunResult {
   final AnswerStop stop;
   final RateLimits? rateLimits;
   final AnsweredClaude? kept;
+
+  /// Set when Claude Code removed at least one image from the conversation
+  /// and asked again, so the model read it without them; null when nothing
+  /// was removed. Claude Code says neither which images nor how many.
+  final MediaRemovalReason? mediaRemoved;
 }
 
 /// The model's message called offered tools, which did not run: Claude
@@ -193,12 +217,18 @@ final class ToolsProposed extends RunResult {
     required this.calls,
     required this.usage,
     this.rateLimits,
+    this.mediaRemoved,
   });
 
   final String text;
   final List<ToolCall> calls;
   final RunUsage? usage;
   final RateLimits? rateLimits;
+
+  /// Set when Claude Code removed at least one image from the conversation
+  /// and asked again, so the model read it without them; null when nothing
+  /// was removed. Claude Code says neither which images nor how many.
+  final MediaRemovalReason? mediaRemoved;
 }
 
 /// The seat is over its limit, so the model was never reached: Claude Code
