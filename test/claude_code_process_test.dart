@@ -828,6 +828,63 @@ done
     }
   });
 
+  group('after Claude Code removes images and asks again', () {
+    test('the answer says why', () async {
+      final (ended, _) = await fake.ask(
+        fake.script([
+          init([]),
+          mediaRemoved('unprocessable'),
+          ...proposing('done', [], stop: 'end_turn'),
+          result('done'),
+        ]),
+      );
+      expect(answered(ended).text, 'done');
+      expect(answered(ended).mediaRemoved, MediaRemovalReason.unprocessable);
+    });
+
+    test('a proposal says why', () async {
+      final (ended, _) = await fake.ask(
+        fake.script(
+          [
+            init(['mcp__tools__fetch_page']),
+            mediaRemoved('unprocessable'),
+            ...proposing('', [('toolu_1', 'mcp__tools__fetch_page', {})]),
+          ],
+          mcpTools: ['fetch_page'],
+        ),
+        tools: [fetch],
+      );
+      expect(switch (ended.result) {
+        ToolsProposed(:final mediaRemoved) => mediaRemoved,
+        final other => other,
+      }, MediaRemovalReason.unprocessable);
+    });
+
+    test('a reason never seen is unknown', () async {
+      final (ended, _) = await fake.ask(
+        fake.script([
+          init([]),
+          mediaRemoved('too_shiny'),
+          ...proposing('done', [], stop: 'end_turn'),
+          result('done'),
+        ]),
+      );
+      expect(answered(ended).mediaRemoved, MediaRemovalReason.unknown);
+    });
+
+    test('an answer with nothing removed says none', () async {
+      final (ended, _) = await fake.ask(
+        fake.script([
+          init([]),
+          ...overloaded(''),
+          ...proposing('done', [], stop: 'end_turn'),
+          result('done'),
+        ]),
+      );
+      expect(answered(ended).mediaRemoved, isNull);
+    });
+  });
+
   group('after the API overloads mid-reply', () {
     FailureReason? reason(RunEnded ended) => switch (ended.result) {
       Failed(:final reason) => reason,

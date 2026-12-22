@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.1
+
+- **`Answered` and `ToolsProposed` say when images were removed.** When
+  the API cannot process an image, as when a request holds more than 20
+  images and one has a side over 3,000 px, Claude Code removes it, says so
+  with a `media_removed` message, and asks again; the model then answers
+  without it. Until now the package dropped that message once the retry
+  began, so the result looked whole. `mediaRemoved` is now the
+  `MediaRemovalReason` Claude Code gave (`unprocessable`, or `unknown` for
+  a reason this code has never seen), and null when nothing was removed.
+  Claude Code sends one message however many images it removed, and names
+  none of them (experiment 52).
+
 ## 0.4.0
 
 - **`ToolResultBlock` takes `images`**, so a tool can answer with a

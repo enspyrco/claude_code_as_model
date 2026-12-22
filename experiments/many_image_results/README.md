@@ -22,14 +22,20 @@ The Messages API takes at most 20 images per request with a side over 3,000 px; 
 - So past 20 images, one frame over 3,000 px on a side costs a failed upload of the whole history, and a turn on which the model is blind to the images the API listed. In this run that was all of them.
 - Aside, as in `../tokens_reminder_switch/`: the captured requests carry `role: system` messages mid-conversation ("tokens left" notes); after the stand-in's third 400, Claude Code folds them into the tool results as text. Both shapes carry all 25 images.
 
+## Mixed sizes and what Claude Code says, 22 Dec
+
+- **Only the oversized images are lost.** 25 frames, the first 3 at 3840×2160 and the rest 1920×1080, through the relay: the API's 400 lists just those 3 paths, Claude Code's retry holds the other 22 images and 3 `[Image removed: …]` notes, and the model names frame 25's colour but not frame 1's.
+- **Claude Code says so on stdout,** before it asks again, with an assistant line of its own (model `<synthetic>`): `is_api_error_message: true`, `error: "invalid_request"`, `api_error: "media_removed"`, `api_error_params: {media: "image", media_reason: "unprocessable"}`. One line for 3 removed images, as for 1; it names none of them. The run's result is a success.
+- **Claude Code has no check of its own before sending.** The 2.1.352 binary matches the API's 400 message (`At least one of the image dimensions exceed max allowed size(?: for many-image requests)?: \d+ pixels`) and writes the note in each image's place. It also holds `media_budget_exceeded`, `image_unprocessable` and `unsupported_by_model` (a PDF a model cannot read), unseen on the wire here. The Agent SDK's JavaScript has none of these; it runs the same binary.
+
 ## Package
 
-Unchanged. A caller sending more than 20 images should keep each side to 3,000 px or less. The package could check this before sending, since it holds the bytes.
+0.4.1: `Answered.mediaRemoved` and `ToolsProposed.mediaRemoved` carry the `media_reason` Claude Code gave, as a `MediaRemovalReason`, and are null when nothing was removed. Until then the package dropped the line when the retry began. A caller sending more than 20 images should still keep each side to 3,000 px or less: the field says the model went without them, after the failed upload.
 
 ## Unchecked
 
-- A mix of sizes: whether Claude Code removes only the listed images and keeps the rest. The 400 lists paths one by one, which suggests so.
 - Whether a later turn, with the same history planted again, pays the failed upload again. Each package run starts a new Claude Code, so it probably does.
+- The other removal reasons, on the wire.
 - Why the relayed run took about 11 minutes when the first took about 1.
 
 ## Raw

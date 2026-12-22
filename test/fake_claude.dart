@@ -176,6 +176,31 @@ final usageLimitReached = jsonEncode({
   'api_error_type': 'rate_limit_error',
 });
 
+/// Claude Code's own message for images it removed before asking again,
+/// as 2.1.352 printed it on 22 Dec when the API refused 3 of 25 images,
+/// with the `media_reason` given.
+String mediaRemoved(String reason) => jsonEncode({
+  'type': 'assistant',
+  'message': {
+    'model': '<synthetic>',
+    'role': 'assistant',
+    'stop_reason': 'tool_use',
+    'content': [
+      {
+        'type': 'text',
+        'text':
+            'API Error: an image in the conversation could not be processed '
+            'and was removed. Re-read the file with a different approach if '
+            'you still need it.',
+      },
+    ],
+  },
+  'error': 'invalid_request',
+  'is_api_error_message': true,
+  'api_error': 'media_removed',
+  'api_error_params': {'media': 'image', 'media_reason': reason},
+});
+
 /// What Claude Code acknowledges an appended message with.
 final ack = jsonEncode({
   'type': 'result',

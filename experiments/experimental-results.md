@@ -630,8 +630,10 @@ An experiment whose code or raw output survived has a folder here. The folder ho
   - Claude Code sends every image unchanged; it trims and resizes nothing.
   - 20 frames at 3840×2160, and 25 at 1920×1080: the model sees them all.
   - 25 at 3840×2160: the API answers 400 `image_dimensions_too_large` with the path of each oversized image. Claude Code retries with each one replaced by an `[Image removed: …]` note, the retry succeeds, and the package returns `Answered` with a model that saw none of the frames. Nothing in the result says so.
-- **Package:** unchanged. Callers sending more than 20 images should keep each side to 3,000 px or less.
-- **Unchecked:** whether a mix of sizes loses only the oversized images; whether every later turn pays the failed upload again.
+  - 22 Dec, a mix: with 3 of 25 frames at 4K and the rest at 1080p, only those 3 are removed, and the model sees the other 22.
+  - Claude Code says so before it asks again: one assistant line of its own with `api_error: "media_removed"` and `api_error_params.media_reason: "unprocessable"`, however many images it removed, naming none. It checks nothing before sending.
+- **Package:** 0.4.1 carries that line's reason to `Answered.mediaRemoved` and `ToolsProposed.mediaRemoved`; before, it was dropped when the retry began. Callers sending more than 20 images should still keep each side to 3,000 px or less.
+- **Unchecked:** whether every later turn pays the failed upload again; the other removal reasons on the wire.
 - **Raw:** [the 400 and the retry](many_image_results/raw/).
 
 ## Never run

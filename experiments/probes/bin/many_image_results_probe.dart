@@ -5,20 +5,27 @@ import 'dart:typed_data';
 import 'package:checked_json/checked_json.dart';
 import 'package:claude_code_as_model/claude_code_as_model.dart';
 
-/// `many_image_results_probe <claude> <work folder> <count> <width> <height>`:
+/// Arguments: CLAUDE WORK_FOLDER COUNT WIDTH HEIGHT [OVERSIZED]. The probe
 /// asks through this package with `count - 1` planted screenshot calls whose
 /// results each carry one frame, and a question that is the last call's
 /// result carrying the last frame. Frame i is a flat background of the
 /// colour `_colours[i % 7]` with a white disc, so the answer can be checked.
+/// The first `oversized` frames (none by default) are 3840x2160 instead.
+/// Claude Code's stdout is copied to `PROBE_RAW_OUTPUT` when it is set.
 /// Prints how the run ended and the frames' sizes. The token is a fake
 /// unless `PROBE_TOKEN` is set.
 Future<void> main(List<String> args) async {
-  final [claude, work, countText, widthText, heightText] = args;
+  final [claude, work, countText, widthText, heightText, ...rest] = args;
   final count = int.parse(countText);
+  final oversized = rest.isEmpty ? 0 : int.parse(rest.single);
   final width = int.parse(widthText), height = int.parse(heightText);
   final frames = [
     for (var i = 0; i < count; i++)
-      ToolResultImage.fromBytes(_frame(width, height, _colours[i % 7].$2))!,
+      ToolResultImage.fromBytes(
+        i < oversized
+            ? _frame(3840, 2160, _colours[i % 7].$2)
+            : _frame(width, height, _colours[i % 7].$2),
+      )!,
   ];
   final screenshot = OfferedTool(
     name: ToolName.of('screenshot'),
@@ -66,6 +73,10 @@ Future<void> main(List<String> args) async {
       ),
     ]),
     deadline: const Duration(minutes: 4),
+    rawOutput: switch (Platform.environment['PROBE_RAW_OUTPUT']) {
+      final path? => File(path),
+      null => null,
+    },
   );
   stdout
     ..writeln(switch (ended.result) {
@@ -79,7 +90,7 @@ Future<void> main(List<String> args) async {
     })
     ..writeln(
       'expected first ${_colours[0].$1}, last ${_colours[(count - 1) % 7].$1}; '
-      '$count frames of ${width}x$height, '
+      '$count frames of ${width}x$height, the first $oversized 3840x2160, '
       '${frames.map((f) => f.base64Text.length).reduce((a, b) => a + b)} '
       'base64 characters in all',
     );

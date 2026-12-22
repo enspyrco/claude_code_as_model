@@ -293,6 +293,7 @@ sealed class HeldClaude {
           stop: result.stop,
           rateLimits: result.rateLimits,
           kept: kept,
+          mediaRemoved: result.mediaRemoved,
         ),
         initTools: claude.initTools,
         folderLeft: null,
@@ -559,6 +560,11 @@ final class _Conversation {
   /// message began.
   ApiErrorReported? _apiError;
 
+  /// Why Claude Code last removed images and asked again; unlike
+  /// [_apiError], a new message does not clear it, since the model then
+  /// reads the conversation without them.
+  MediaRemovalReason? _mediaRemoved;
+
   /// A proposal made, waiting for the rate limits before the run ends.
   ToolsProposed? _proposal;
   Timer? _waiting;
@@ -813,6 +819,7 @@ final class _Conversation {
       case final ApiErrorReported api:
         if (_asked) {
           _apiError = api;
+          _mediaRemoved = api.mediaRemoved ?? _mediaRemoved;
         } else {
           _askedEarly();
         }
@@ -926,6 +933,7 @@ final class _Conversation {
             usage: ClaudeEvent.streamUsage(_startUsage, _output, _thinking),
             stop: AnswerStop.cutOff,
             rateLimits: _rateLimits,
+            mediaRemoved: _mediaRemoved,
           ),
         );
       case MessageStopped():
@@ -937,6 +945,7 @@ final class _Conversation {
             usage: usage,
             stop: stop,
             rateLimits: _rateLimits,
+            mediaRemoved: _mediaRemoved,
           ),
         );
     }
@@ -1001,6 +1010,7 @@ final class _Conversation {
           calls: proposal.calls,
           usage: proposal.usage,
           rateLimits: _rateLimits,
+          mediaRemoved: _mediaRemoved,
         ),
       );
     }

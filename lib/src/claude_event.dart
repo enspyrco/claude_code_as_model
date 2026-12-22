@@ -111,6 +111,15 @@ sealed class ClaudeEvent {
           {'api_error_status': final int status} => status,
           _ => null,
         },
+        mediaRemoved: switch (json) {
+          {
+            'api_error': 'media_removed',
+            'api_error_params': {'media_reason': final String reason},
+          } =>
+            MediaRemovalReason.parse(reason),
+          {'api_error': 'media_removed'} => MediaRemovalReason.unknown,
+          _ => null,
+        },
       ),
       {'type': 'assistant', 'message': {'content': final List<Object?> blocks}}
           when blocks.any(
@@ -408,17 +417,20 @@ final class UsageLimitReached extends ClaudeEvent {
 }
 
 /// Claude Code's own message for an API failure, from model `<synthetic>`:
-/// its [category], [cause] and HTTP [status]. Not a model turn. It ends the
-/// run when a result that is an error follows it.
+/// its [category], [cause] and HTTP [status], and [mediaRemoved] when it
+/// removed images to ask again. Not a model turn. It ends the run when a
+/// result that is an error follows it.
 final class ApiErrorReported extends ClaudeEvent {
   const ApiErrorReported({
     required this.category,
     required this.cause,
     required this.status,
+    this.mediaRemoved,
   });
   final ApiErrorCategory category;
   final ApiErrorCause? cause;
   final int? status;
+  final MediaRemovalReason? mediaRemoved;
 }
 
 /// A line that is not a JSON object.
