@@ -38,6 +38,8 @@ void main() {
   late ClaudeCodeLauncher launcher;
   // What the stand-in API answers: text, or these tool calls.
   late List<(String, String, Map<String, Object?>)> calls;
+  // What it answers the first requests with, one each, before the above.
+  late List<(String, List<(String, String, Map<String, Object?>)>)> replies;
   // Whether the stand-in API refuses the first request's images, as the API
   // does when a request holds over 20 and one has a side over 3,000 px.
   late bool refuseImagesOnce;
@@ -46,6 +48,7 @@ void main() {
     dir = await Directory.systemTemp.createTemp('ccc');
     requests = [];
     calls = [];
+    replies = [];
     refuseImagesOnce = false;
     api = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     api.listen((request) async {
@@ -62,7 +65,10 @@ void main() {
           return;
         }
       }
-      await _answer(request.response, 'ok', calls);
+      final (text, answerCalls) = replies.isEmpty
+          ? ('ok', calls)
+          : replies.removeAt(0);
+      await _answer(request.response, text, answerCalls);
     });
     final claude = File('${dir.path}/claude')
       ..writeAsStringSync(
@@ -498,6 +504,70 @@ void main() {
       isA<Failed>()
           .having((f) => f.asked, 'asked', isTrue)
           .having((f) => f.reason, 'reason', FailureReason.toolNotOffered),
+    );
+  });
+
+  test('a tool called without its prefix is proposed as that '
+      'tool', () async {
+    replies = [
+      (
+        'ok',
+        [
+          ('toolu_1', 'fetch_page', {'url': 'https://e.x/1'}),
+        ],
+      ),
+      ('done', []),
+    ];
+    final outcome = await send(const [], UserMessage.text('x'), tools: [fetch]);
+    final proposal = switch (outcome) {
+      final ToolsProposed p => p,
+      _ => fail('not a proposal: $outcome'),
+    };
+    expect([for (final c in proposal.calls) c.id.value], ['toolu_1']);
+    expect([for (final c in proposal.calls) c.name], [fetch.name]);
+    expect(proposal.calls.single.input.asUncheckedMap(), {
+      'url': 'https://e.x/1',
+    });
+  });
+
+  test('a tool called without its prefix in a kept claude is proposed, with '
+      'no rate limits to wait for', () async {
+    // A kept claude says its rate limits only after its first message, so
+    // here nothing but the bare call can end the proposal before Claude Code
+    // asks the model again.
+    replies = [
+      ('ok', []),
+      ('', [('toolu_1', 'fetch_page', <String, Object?>{})]),
+      ('done', []),
+    ];
+    final started = await WaitingClaude.start(
+      setup(systemPrompt: 'You are Cam.', tools: [fetch]),
+      launcher,
+    );
+    final waiting = switch (started) {
+      Started(:final claude) => claude,
+      final other => fail('not started: $other'),
+    };
+    final first = await waiting.run(
+      const [],
+      UserMessage.text('hi'),
+      deadline: const Duration(minutes: 2),
+      keepAfterAnswer: true,
+    );
+    final kept = switch (first.result) {
+      Answered(:final kept?) => kept,
+      final other => fail('not kept: $other'),
+    };
+    final second = await kept.run(const [
+      TextBlock('look'),
+    ], deadline: const Duration(minutes: 2));
+    expect(
+      second.result,
+      isA<ToolsProposed>().having(
+        (p) => [for (final c in p.calls) c.name],
+        'names',
+        [fetch.name],
+      ),
     );
   });
 }

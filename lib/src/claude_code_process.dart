@@ -893,7 +893,19 @@ final class _Conversation {
         _text.write(text);
         onText(text);
       case ToolCallStarted(:final index, :final id, :final name, :final input):
-        if (!offered.contains(name)) {
+        // A tool called by its own name, without the prefix it is offered
+        // under, is still that tool.
+        final ToolName tool;
+        final bool bare;
+        if (offered.contains(name)) {
+          (tool, bare) = (ToolName.parseOffered(name)!, false); // Offered.
+        } else if (offered.contains('$offeredPrefix$name')) {
+          (tool, bare) = (ToolName.parse(name)!, true); // Offered.
+          log(
+            'the model called $name without the prefix it is offered '
+            'under; proposed as ${tool.offered}',
+          );
+        } else {
           return _stop(
             FailureReason.toolNotOffered,
             'the model called $name, which was not offered; claude code '
@@ -906,7 +918,7 @@ final class _Conversation {
             'a second tool call started in block $index',
           );
         }
-        _calls[index] = _CallArriving(id, name, input);
+        _calls[index] = _CallArriving(id, name, tool, input, bare: bare);
       case ToolInputArriving(:final index, :final json):
         final arriving = _calls[index];
         if (arriving == null) {
@@ -1076,20 +1088,16 @@ final class _Conversation {
           ),
         );
       }
-      calls.add(
-        ToolCall(
-          id: id,
-          // Offered, so it parses.
-          name: ToolName.parseOffered(arriving.name)!,
-          input: input,
-        ),
-      );
+      calls.add(ToolCall(id: id, name: arriving.tool, input: input));
     }
     _proposal = ToolsProposed(
       text: '$_text',
       calls: calls,
       usage: ClaudeEvent.streamUsage(_startUsage, _output, _thinking),
     );
+    // Claude Code answers a bare call itself with an error and asks the
+    // model again at once, so it waits for no permission.
+    if (_calls.values.any((c) => c.bare)) return _endProposal();
     _waiting = Timer(rateLimitWait, _endProposal);
   }
 
@@ -1097,14 +1105,24 @@ final class _Conversation {
       a.length == b.length && a.containsAll(b);
 }
 
-/// A call the model's message is making: its id and name, the input its
-/// block began with, and the JSON its input arrives as.
+/// A call the model's message is making: its id, its name as called, the
+/// tool that names, the input its block began with, whether it named the
+/// tool without the prefix it is offered under, and the JSON its input
+/// arrives as.
 final class _CallArriving {
-  _CallArriving(this.id, this.name, this.started);
+  _CallArriving(
+    this.id,
+    this.name,
+    this.tool,
+    this.started, {
+    required this.bare,
+  });
 
   final String id;
   final String name;
+  final ToolName tool;
   final Object? started;
+  final bool bare;
   final json = StringBuffer();
 
   /// Its input, decoded once, here: as it arrived, or as its block began

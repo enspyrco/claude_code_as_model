@@ -745,6 +745,122 @@ done
     );
   });
 
+  group('a tool called without the prefix it is offered under', () {
+    // Claude Code's own answer to such a call, as 2.1.352 printed it on
+    // 23 Dec, before asking the model again.
+    String noSuchTool(String id, String name) => jsonEncode({
+      'type': 'user',
+      'message': {
+        'role': 'user',
+        'content': [
+          {
+            'type': 'tool_result',
+            'tool_use_id': id,
+            'is_error': true,
+            'content':
+                '<tool_use_error>Error: No such tool available: $name'
+                '</tool_use_error>',
+          },
+        ],
+      },
+    });
+
+    test('is proposed as that tool at once, without waiting for the rate '
+        'limits', () async {
+      final log = <String>[];
+      final clock = Stopwatch()..start();
+      final (ended, _) = await fake.ask(
+        fake.script(
+          [
+            init(['mcp__tools__fetch_page']),
+            ...proposing('Let me look.', [
+              ('toolu_1', 'fetch_page', {'url': 'https://e.x/1'}),
+            ]),
+            noSuchTool('toolu_1', 'fetch_page'),
+            streamed({
+              'type': 'message_start',
+              'message': {'id': 'msg_2'},
+            }),
+          ],
+          hang: true,
+          mcpTools: ['fetch_page'],
+        ),
+        tools: [fetch],
+        log: log,
+        rateLimitWait: const Duration(seconds: 20),
+        deadline: const Duration(seconds: 5),
+      );
+      final proposal = switch (ended.result) {
+        final ToolsProposed p => p,
+        final other => fail('not a proposal: $other'),
+      };
+      expect(proposal.text, 'Let me look.');
+      expect([for (final c in proposal.calls) c.id.value], ['toolu_1']);
+      expect([for (final c in proposal.calls) c.name], [fetch.name]);
+      expect(proposal.calls.single.input.asUncheckedMap(), {
+        'url': 'https://e.x/1',
+      });
+      expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
+      expect(
+        log,
+        contains(
+          'the model called fetch_page without the prefix it is offered '
+          'under; proposed as mcp__tools__fetch_page',
+        ),
+      );
+    });
+
+    test('beside a call with the prefix, is proposed with it, in '
+        'order', () async {
+      final (ended, _) = await fake.ask(
+        fake.script(
+          [
+            init(['mcp__tools__fetch_page']),
+            ...proposing('', [
+              ('toolu_1', 'mcp__tools__fetch_page', {'url': 'https://e.x/1'}),
+              ('toolu_2', 'fetch_page', {'url': 'https://e.x/2'}),
+            ]),
+          ],
+          hang: true,
+          mcpTools: ['fetch_page'],
+        ),
+        tools: [fetch],
+        rateLimitWait: const Duration(seconds: 20),
+        deadline: const Duration(seconds: 5),
+      );
+      expect(
+        ended.result,
+        isA<ToolsProposed>()
+            .having((p) => [for (final c in p.calls) c.id.value], 'call ids', [
+              'toolu_1',
+              'toolu_2',
+            ])
+            .having((p) => [for (final c in p.calls) c.name], 'names', [
+              fetch.name,
+              fetch.name,
+            ]),
+      );
+    });
+
+    test('that names no offered tool stops partway', () async {
+      final (ended, _) = await fake.ask(
+        fake.script(
+          [
+            init(['mcp__tools__fetch_page']),
+            ...proposing('', [('toolu_1', 'nope', {})]),
+          ],
+          mcpTools: ['fetch_page'],
+        ),
+        tools: [fetch],
+      );
+      expect(stopped(ended), startsWith('the model called nope, which was'));
+      expect(
+        (ended.result as Failed).reason, // cast-ok: stopped() checked it
+        FailureReason.toolNotOffered,
+      );
+    });
+  });
+
   test('a tool call whose input is nested past the JSON depth limit stops '
       'partway; one at the limit is proposed', () async {
     // The input's object counts as one level, so 511 lists inside it is 512.
