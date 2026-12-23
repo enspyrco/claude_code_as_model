@@ -126,7 +126,10 @@ final class ClaudeCodeLauncher {
   /// reads `--tools ""` differently; `--safe-mode` stops hooks, skills,
   /// plugins and MCP servers the user's settings would load, which
   /// `--setting-sources ""` alone does not, and leaves the SDK server the
-  /// package declares and answers itself. `--permission-prompt-tool stdio`
+  /// package declares and answers itself. `--strict-mcp-config` keeps out
+  /// MCP servers from any config file; claude.ai connectors never load
+  /// either way, since a setup-token token has only the `user:inference`
+  /// scope and they need `user:mcp_servers`. `--permission-prompt-tool stdio`
   /// has Claude Code ask the package before any offered tool runs, which the
   /// package never answers. Never `--bare`: it reads only
   /// `ANTHROPIC_API_KEY`, never the seat.
