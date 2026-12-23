@@ -38,11 +38,15 @@ void main() {
   late ClaudeCodeLauncher launcher;
   // What the stand-in API answers: text, or these tool calls.
   late List<(String, String, Map<String, Object?>)> calls;
+  // Whether the stand-in API refuses the first request's images, as the API
+  // does when a request holds over 20 and one has a side over 3,000 px.
+  late bool refuseImagesOnce;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('ccc');
     requests = [];
     calls = [];
+    refuseImagesOnce = false;
     api = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     api.listen((request) async {
       final body = await utf8.decoder.bind(request).join();
@@ -53,6 +57,10 @@ void main() {
       }
       if (jsonDecode(body) case final Map<String, Object?> json) {
         requests.add(json);
+        if (refuseImagesOnce && requests.length == 1) {
+          await _refuseImages(request.response, json);
+          return;
+        }
       }
       await _answer(request.response, 'ok', calls);
     });
@@ -395,6 +403,49 @@ void main() {
     ]);
   });
 
+  test('images the API refuses are removed, said so, and the question '
+      'retried', () async {
+    refuseImagesOnce = true;
+    final image = ToolResultImage.fromBytes([
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, //
+      for (var i = 0; i < 1000; i++) i % 256,
+    ])!;
+    final outcome = await send(
+      [
+        UserMessage.text('look'),
+        AssistantMessage([called('toolu_a', 'a')]),
+      ],
+      UserMessage([
+        ToolResultBlock(
+          toolUseId: ToolCallId.parse('toolu_a')!,
+          text: 'frame 1',
+          images: [image],
+        ),
+      ]),
+      tools: [fetch],
+    );
+    expect(
+      outcome,
+      isA<Answered>().having(
+        (a) => a.mediaRemoved,
+        'mediaRemoved',
+        MediaRemovalReason.unprocessable,
+      ),
+    );
+    expect(requests, hasLength(2), reason: 'refused once, then retried');
+    expect(_imagePaths(requests.first), hasLength(1));
+    expect(_imagePaths(requests.last), isEmpty);
+    final result = sentMessages().last[1]! as List<Object?>; // cast-ok: built
+    expect(result.first, {
+      'type': 'tool_result',
+      'tool_use_id': 'toolu_a',
+      'content': [
+        {'type': 'text', 'text': 'frame 1'},
+        {'type': 'text', 'text': startsWith('[Image removed:')},
+      ],
+    });
+  });
+
   test('the model is offered exactly the caller\'s tools', () async {
     await send(const [], UserMessage.text('hi'), tools: [fetch]);
     expect(
@@ -449,6 +500,56 @@ void main() {
           .having((f) => f.reason, 'reason', FailureReason.toolNotOffered),
     );
   });
+}
+
+/// The path of each image in a Messages API [request], as the API names
+/// them in an error: `messages.3.content.0` for an image in a message,
+/// `messages.3.content.0.content.1` for one in a tool result.
+List<String> _imagePaths(Map<String, Object?> request) => [
+  if (request case {'messages': final List<Object?> messages})
+    for (final (i, message) in messages.indexed)
+      if (message case {'content': final List<Object?> blocks})
+        for (final (j, block) in blocks.indexed)
+          ...switch (block) {
+            {'type': 'image'} => ['messages.$i.content.$j'],
+            {'type': 'tool_result', 'content': final List<Object?> inner} => [
+              for (final (k, b) in inner.indexed)
+                if (b case {'type': 'image'})
+                  'messages.$i.content.$j.content.$k',
+            ],
+            _ => const <String>[],
+          },
+];
+
+/// Answers [request] as the API answers one holding over 20 images when
+/// one has a side over 3,000 px, naming every image in it.
+Future<void> _refuseImages(
+  HttpResponse response,
+  Map<String, Object?> request,
+) async {
+  final paths = _imagePaths(request);
+  response
+    ..statusCode = HttpStatus.badRequest
+    ..headers.contentType = ContentType.json
+    ..write(
+      jsonEncode({
+        'type': 'error',
+        'error': {
+          'type': 'invalid_request_error',
+          'message':
+              '${paths.first}.source.base64.data: At least one of the image '
+              'dimensions exceed max allowed size for many-image requests: '
+              '3000 pixels',
+          'details': {
+            'error_code': 'image_dimensions_too_large',
+            'paths': paths,
+            'max_side_length_pixels': 3000,
+          },
+        },
+        'request_id': 'req_contract',
+      }),
+    );
+  await response.close();
 }
 
 /// Answers a Messages API request with [text] and then [calls], streamed
