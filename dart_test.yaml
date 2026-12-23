@@ -1,0 +1,4 @@
+tags:
+  # Tests that run a real Claude Code binary (the `claude` on PATH, or
+  # CLAUDE_CODE_CONTRACT_CLAUDE).
+  claude:
