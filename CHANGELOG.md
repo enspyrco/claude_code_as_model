@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.3
+
+- **Fix:** a tool the model calls by its own name, without the `mcp__tools__`
+  prefix it is offered under (`see_tv_screen` for
+  `mcp__tools__see_tv_screen`), is proposed as that tool. It ended the run
+  as `toolNotOffered`. Claude Code answers such a call itself with a
+  `No such tool available` error and asks the model again without waiting
+  for permission, so the proposal ends as soon as the model's message does,
+  without waiting for the rate limits. A name that is neither form of an
+  offered tool still ends the run as `toolNotOffered`.
+
 ## 0.4.2
 
 - **Fix:** the line logged when a run does not end in a whole answer says
